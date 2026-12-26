@@ -12228,13 +12228,80 @@ const A = (() => {
 
 </script>
 <script>
-/* Sincroniza o histórico entre aparelhos. Só funciona na versão publicada (publicar.py liga window.PUBLICADO). */
+/* Sincroniza o histórico entre aparelhos.
+   Versão do Claude (publicar.py artefato liga window.ARTEFATO): banco de dados privado da conta, um documento por sessão.
+   Versão Cloudflare (window.PUBLICADO): POST em /api/sync. */
 'use strict';
 const Sync = (() => {
-  const estado = { ativo: !!window.PUBLICADO, situacao: 'indo' };
+  const nuvem = !!window.ARTEFATO;
+  const estado = { ativo: nuvem || !!window.PUBLICADO, nuvem, situacao: 'indo' };
   let ouvinte = () => {}, espera = null, emCurso = null, repetir = false;
+  let colecao = null, parar = null, limite = null, confirmado = false;
+  const naNuvem = new Map(); // id do documento -> conteúdo que o banco tem
 
-  async function enviar() {
+  /* Texto com as chaves em ordem, para comparar o que está aqui com o que está lá. */
+  const texto = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x)
+    ? Object.fromEntries(Object.keys(x).sort().map(c => [c, x[c]])) : x);
+  const nomeDoc = id => String(id).replace(/[^A-Za-z0-9_~:@+-]/g, '_').slice(0, 200) || '_';
+  const porData = (a, b) => a.data.localeCompare(b.data) || a.id.localeCompare(b.id);
+
+  function documentos(h) {
+    const docs = new Map();
+    const doc = id => { const n = nomeDoc(id); if (!docs.has(n)) docs.set(n, { sessao: null, respostas: [] }); return docs.get(n); };
+    for (const s of h.sessoes) doc(s.id).sessao = s;
+    for (const r of h.respostas) doc(r.sessao).respostas.push(r);
+    for (const d of docs.values()) d.respostas = [...d.respostas].sort(porData);
+    return docs;
+  }
+
+  function situar(s) { if (estado.situacao !== s) { estado.situacao = s; ouvinte(false); } }
+
+  async function gravarNuvem() {
+    /* Nada é gravado antes de o banco responder: um aparelho vazio não pode passar por cima. */
+    if (!confirmado) return;
+    const pendentes = [...documentos(A.estado.h)].filter(([n, d]) => naNuvem.get(n) !== texto(d));
+    if (!pendentes.length) { situar(navigator.onLine ? 'ok' : 'offline'); return; }
+    situar('indo');
+    try {
+      for (const [n, d] of pendentes) {
+        const t = texto(d);
+        await colecao.doc(n).set(JSON.parse(t));
+        naNuvem.set(n, t);
+      }
+      situar('ok');
+    } catch {
+      situar(navigator.onLine ? 'erro' : 'offline');
+      espera = setTimeout(agora, 15000);
+    }
+  }
+
+  function chegou(snap) {
+    const h = { versao: 1, respostas: [], sessoes: [] };
+    for (const d of snap.docs) {
+      const v = JSON.parse(JSON.stringify(d.data())); // a cópia do banco vem congelada
+      naNuvem.set(d.id, texto({ sessao: v.sessao || null, respostas: [...(v.respostas || [])].sort(porData) }));
+      if (v.sessao) h.sessoes.push(v.sessao);
+      h.respostas.push(...(v.respostas || []));
+    }
+    const mudou = A.receber(h);
+    if (mudou) ouvinte(true);
+    if (!snap.metadata.fromCache) { confirmado = true; clearTimeout(limite); agora(); }
+  }
+
+  async function ligarNuvem() {
+    situar('indo');
+    try {
+      const db = await window.claude?.use('db'), user = await window.claude?.use('user');
+      const id = db && user ? await user.id() : null;
+      if (!id) { situar('semconta'); return; }
+      colecao = db.collection('data/users/' + id);
+      clearTimeout(limite);
+      limite = setTimeout(() => { if (!confirmado) situar('offline'); }, 10000);
+      parar = colecao.onSnapshot(chegou, () => { parar = null; confirmado = false; situar('erro'); });
+    } catch { situar('erro'); }
+  }
+
+  async function enviarServidor() {
     estado.situacao = 'indo';
     let mudou = false;
     try {
@@ -12245,23 +12312,26 @@ const Sync = (() => {
     } catch { estado.situacao = navigator.onLine ? 'erro' : 'offline'; }
     ouvinte(mudou);
   }
+
   /* Uma sincronização por vez; pedido feito no meio dela vira mais uma no fim. */
   function agora() {
     if (!estado.ativo) return Promise.resolve();
     clearTimeout(espera);
+    if (nuvem && !parar) return ligarNuvem();
     if (emCurso) { repetir = true; return emCurso; }
-    emCurso = enviar().finally(() => { emCurso = null; if (repetir) { repetir = false; agora(); } });
+    emCurso = (nuvem ? gravarNuvem() : enviarServidor()).finally(() => { emCurso = null; if (repetir) { repetir = false; agora(); } });
     return emCurso;
   }
-  function depois() { if (estado.ativo) { clearTimeout(espera); espera = setTimeout(agora, 1500); } }
+  /* Na nuvem grava na hora, para não perder nada se a aba for fechada logo depois. */
+  function depois() { if (estado.ativo) { clearTimeout(espera); espera = setTimeout(agora, nuvem ? 0 : 1500); } }
 
   function iniciar(aoMudar) {
     if (!estado.ativo) return;
     ouvinte = aoMudar;
     A.aoSalvar(depois);
     window.addEventListener('online', agora);
-    document.addEventListener('visibilitychange', agora);
-    agora();
+    document.addEventListener('visibilitychange', () => { if (!nuvem || parar) agora(); });
+    return nuvem ? ligarNuvem() : agora();
   }
   return { estado, iniciar, agora };
 })();
@@ -12643,7 +12713,15 @@ function telaEstatistica() {
 }
 
 /* ---------- exportação ---------- */
-function baixar(nome, texto, tipo) {
+async function baixar(nome, texto, tipo) {
+  if (window.ARTEFATO) {
+    try {
+      const d = await window.claude?.use('downloads');
+      if (!d) return toast('Não dá para baixar arquivos aqui. Abra no navegador.');
+      await d.save({ filename: nome, data: texto });
+    } catch (e) { if (e.code !== 'declined') toast('Não consegui baixar o arquivo.'); }
+    return;
+  }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([texto], { type: tipo }));
   a.download = nome;
@@ -12657,9 +12735,9 @@ function gerarCSV(respostas) {
   const linhas = respostas.map(r => [new Date(r.data).toLocaleString('pt-BR'), r.sessao, r.modo, r.qid, r.disciplina, r.assunto, r.marcada || '', r.gabarito, sn(N.situacao(r) === 'acerto'), sn(r.chutei), sn(r.naosei), sn(r.branco), num(r.tempo), r.pausas, num(r.tempoPausado), r.motivo || '']);
   return '\uFEFF' + [cab, ...linhas].map(l => l.map(c => /[;"\n]/.test(c) ? `"${String(c).replace(/"/g, '""')}"` : c).join(';')).join('\r\n');
 }
-function exportar() {
+async function exportar() {
   const hoje = N.dia(Date.now());
-  baixar(`resultados-pmesp-${hoje}.json`, JSON.stringify(A.estado.h, null, 1), 'application/json');
+  await baixar(`resultados-pmesp-${hoje}.json`, JSON.stringify(A.estado.h, null, 1), 'application/json');
   baixar(`resultados-pmesp-${hoje}.csv`, gerarCSV(A.estado.h.respostas), 'text/csv;charset=utf-8');
 }
 
@@ -12713,12 +12791,17 @@ function telaQuestoesErradas() {
   const resp = doFiltro(), erros = ultimosErros(resp), duvidas = ultimasDuvidas(resp);
   const questao = (e, i) => { const q = porId.get(e.qid); return `<div class="reforco-q" style="--d:${N.disc(e.disciplina).cor}"><h3>${i + 1}.</h3>${identificacao(q)}${enunciado(q)}${alternativas(q, { marcada: e.marcada, correcao: true })}${comentario(q, e.marcada)}</div>`; };
   return topo('erros') + `<main class="estreito reforco"><h1>Questões erradas · ${esc(rota.disc ? N.disc(rota.disc).curto : 'todas as disciplinas')}</h1>
-    <div class="linha so-tela"><button class="btn pri" data-acao="imprimir">Baixar em PDF</button><span class="mut">Na janela que abrir, escolha “Salvar como PDF”.</span></div>
+    <div class="linha so-tela"><button class="btn pri" data-acao="imprimir">${window.ARTEFATO ? 'Salvar arquivo' : 'Baixar em PDF'}</button><span class="mut">${window.ARTEFATO ? 'Abra o arquivo salvo e use Imprimir para gerar o PDF.' : 'Na janela que abrir, escolha “Salvar como PDF”.'}</span></div>
     ${erros.length ? erros.map(questao).join('') : '<p class="mut">Nenhum erro.</p>'}
     ${duvidas.length ? `<div class="parte"><h2>Acertei, mas chutei</h2>${duvidas.map(questao).join('')}</div>` : ''}</main>`;
 }
 
 function imprimir() {
+  if (window.ARTEFATO) {
+    const estilos = [...document.querySelectorAll('style')].map(s => s.outerHTML).join('');
+    baixar('estudo-pmesp.html', `<!DOCTYPE html><html lang="pt-BR" data-tema="claro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Estudo PMESP</title>${estilos}</head><body>${$('main').outerHTML}</body></html>`, 'text/html');
+    return;
+  }
   const raiz = document.documentElement, tema = raiz.dataset.tema;
   raiz.dataset.tema = 'claro';
   window.addEventListener('afterprint', () => raiz.dataset.tema = tema, { once: true });
@@ -12741,7 +12824,7 @@ function telaTema() {
   }).join('');
   return topo('erros') + `<main class="estreito resumo" style="--d:${d.cor}"><h1 class="titulo-disc" style="border-color:${d.cor};color:${d.cor}">${esc(rota.assunto)}</h1>
     <div class="edital"><b>O que o edital pede</b>${r.edital.map(x => `<div>${x}</div>`).join('')}</div>
-    <div class="linha legenda-resumo"><span><mark>Amarelo</mark> o mais importante</span><span><span class="errei">Vermelho</span> o que você errou</span><span class="sp"></span><button class="btn pri so-tela" data-acao="imprimir">Baixar em PDF</button></div>
+    <div class="linha legenda-resumo"><span><mark>Amarelo</mark> o mais importante</span><span><span class="errei">Vermelho</span> o que você errou</span><span class="sp"></span><button class="btn pri so-tela" data-acao="imprimir">${window.ARTEFATO ? 'Salvar arquivo' : 'Baixar em PDF'}</button></div>
     ${corpo}<p class="mut">Fonte: ${r.fonte}</p></main>`;
 }
 
@@ -13223,7 +13306,7 @@ function seletorTema(classe = '') {
 }
 function botaoSync() {
   if (!Sync.estado.ativo) return '';
-  const [classe, texto] = { ok: ['ok', '● Sincronizado'], indo: ['', '↻ Sincronizando…'], offline: ['off', '○ Sem internet: salvo no aparelho'],
+  const [classe, texto] = { ok: ['ok', '● Sincronizado'], indo: ['', '↻ Sincronizando…'], offline: ['off', '○ Sem internet: salvo no aparelho'], semconta: ['erro', '⚠ Sem nuvem: entre na sua conta Claude'],
     entrar: ['erro', '⚠ Entre de novo para sincronizar'], erro: ['erro', '⚠ Não sincronizou · tentar de novo'] }[Sync.estado.situacao];
   return `<button class="sync ${classe}" data-acao="sincronizar">${texto}</button>`;
 }
@@ -13236,11 +13319,11 @@ function topo(ativo, discAtiva) {
     if (Sync.estado.situacao === 'entrar') avisos += '<div class="caixa-aviso linha"><span>Seu acesso expirou. O que você fizer fica salvo neste aparelho até entrar de novo.</span><span class="sp"></span><button class="btn" data-acao="entrar">Entrar de novo</button></div>';
   } else if (!window.showDirectoryPicker) avisos += '<div class="caixa-aviso">Neste aparelho o histórico fica só no navegador. Use <b>Exportar</b> e <b>Importar histórico</b>, na tela Histórico, para levar de um aparelho a outro.</div>';
   else if (e.arquivo === 'desconectado') avisos += `<div class="caixa-aviso linha"><span>Na 1ª vez, escolha a pasta <b>C:\\PMESP\\App de questões\\dados</b> para salvar o historico.json. Sem isso, o histórico fica só no navegador.</span><span class="sp"></span><button class="btn" data-acao="conectar">Escolher pasta</button></div>`;
-  if (e.arquivo === 'permissao') avisos += `<div class="caixa-aviso linha"><span>O Chrome precisa da sua permissão para gravar na pasta dados.</span><span class="sp"></span><button class="btn" data-acao="conectar">Permitir</button></div>`;
+  if (!Sync.estado.nuvem && e.arquivo === 'permissao') avisos += `<div class="caixa-aviso linha"><span>O Chrome precisa da sua permissão para gravar na pasta dados.</span><span class="sp"></span><button class="btn" data-acao="conectar">Permitir</button></div>`;
   if (e.aviso) avisos += `<div class="caixa-aviso linha"><span>${esc(e.aviso)}</span><span class="sp"></span>${e.arquivo === 'divergente' ? '<button class="btn pri" data-acao="juntar">Juntar os dois (recomendado)</button><button class="btn" data-acao="usar-arquivo">Ficar só com o arquivo</button>' : ''}${['erro', 'corrompido'].includes(e.arquivo) ? '<button class="btn" data-acao="conectar">Escolher a pasta de novo</button>' : ''}</div>`;
   if (e.avisoVistos) avisos += `<div class="caixa-aviso">${esc(e.avisoVistos)}</div>`;
   return `<header class="topo"><b class="marca">Questões PMESP</b>${[['inicio', 'Início'], ['simulado', 'Simulado'], ['estatistica', 'Estatística'], ['historico', 'Histórico'], ['erros', 'Meus erros']].map(([r, t]) => `<button class="nav ${ativo === r ? 'on' : ''}" data-acao="rota" data-v="${r}">${t}</button>`).join('')}
-${listaDiscs(discAtiva)}<span class="sp"></span><span class="mut so-pc">Prova em 28/02/2027 · faltam ${dias} dias</span>${seletorTema()}${botaoSync()}${window.showDirectoryPicker ? `<button class="sync ${sync[0]}" data-acao="conectar">${sync[1]}</button>` : ''}</header>${avisos ? `<div class="avisos">${avisos}</div>` : ''}`;
+${listaDiscs(discAtiva)}<span class="sp"></span><span class="mut so-pc">Prova em 28/02/2027 · faltam ${dias} dias</span>${seletorTema()}${botaoSync()}${window.showDirectoryPicker && !Sync.estado.nuvem ? `<button class="sync ${sync[0]}" data-acao="conectar">${sync[1]}</button>` : ''}</header>${avisos ? `<div class="avisos">${avisos}</div>` : ''}`;
 }
 
 const pilha = [];             // páginas por onde passou, para o "Voltar"
