@@ -235,6 +235,8 @@ summary{display:flex;gap:18px;align-items:center;cursor:pointer;padding:7px 0;fl
 .modo-proprio{margin-bottom:14px}
 .proprio .erro-disc table{margin:4px 0 10px}
 .linha.proprio{margin-top:14px}
+.temas>*+*{margin-top:12px}
+.temas table,.temas>.linha,[data-temas]{max-width:760px}
 .excesso{color:var(--perigo);font-size:13.5px}
 
 @media (max-width:1150px){
@@ -12365,14 +12367,30 @@ function veredito(r) {
   return r.pct < 80 ? { texto: 'Atenção', classe: 'medio' } : { texto: 'Indo bem', classe: 'boa' };
 }
 const qtdDaDisc = (nome, max) => Math.min(escolha.porDisc[nome] === undefined ? 10 : escolha.porDisc[nome], max);
+function escolhaDeTemas(nome, liberadas) {
+  const linhas = assuntosDe(liberadas).map(a => {
+    const k = chaveAssunto(nome, a), max = liberadas.filter(q => q.a === a).length, v = Math.min(escolha.temas[k] || 0, max);
+    return `<tr><td>${esc(a)}<div class="excesso" role="alert"></div></td><td class="n mut">${max} no banco</td><td class="n"><input class="campo" type="number" min="0" max="${max}" data-assunto="${esc(k)}" value="${v || ''}" placeholder="0" aria-label="Questões de ${esc(a)}"></td></tr>`;
+  }).join('');
+  const total = assuntosDe(liberadas).reduce((s, a) => s + Math.min(escolha.temas[chaveAssunto(nome, a)] || 0, liberadas.filter(q => q.a === a).length), 0);
+  const ordem = (v, t) => `<button class="opcao ${escolha.ordem === v ? 'sel' : ''}" data-acao="ordem" data-v="${v}">${t}</button>`;
+  return `<div data-temas><table class="compacta"><tr><th>Tema</th><th class="n">Existem</th><th class="n">Quero</th></tr>${linhas}</table></div>
+    <div class="linha"><span class="mut">Ordem</span>${ordem('misturar', 'Misturar questões')}${ordem('agrupar', 'Agrupar por tema')}</div>
+    <div class="linha"><span>Total: <b id="total-tema">${total}</b> questões</span><span class="sp"></span><button class="btn pri" data-acao="fazer-temas">Fazer os temas escolhidos</button></div>`;
+}
 function telaDisciplina() {
   const nome = rota.disc, d = N.disc(nome), x = situacaoDisc(nome), max = x.liberadas.length;
   const resp = x.respostas, r = N.resumo(resp), v = veredito(r);
   const qtd = qtdDaDisc(nome, max);
-  const fazer = max ? `<section class="revisoes"><div class="linha"><h2>Fazer questões</h2><span class="sp"></span>
+  const porTema = escolha.modoDisc === 'assunto';
+  const personalizar = `<button class="btn" data-acao="modo-disc" data-v="assunto">Personalizar</button>`;
+  const fechar = `<button class="btn" data-acao="modo-disc" data-v="total">Fechar</button>`;
+  const formulasBt = nome === 'Matemática' ? `<div class="linha"><button class="btn mini" data-acao="formula-lista">Fórmulas já decoradas (${Formulas.decoradas().length})</button></div>` : '';
+  const fazer = max ? porTema ? `<section class="revisoes temas"><div class="linha"><h2>Fazer questões · escolha os temas</h2><span class="sp"></span>${fechar}</div>${escolhaDeTemas(nome, x.liberadas)}${formulasBt}</section>`
+    : `<section class="revisoes"><div class="linha"><h2>Fazer questões</h2><span class="sp"></span>
       <label class="linha">Quantas? <input class="campo" id="qtd-disc" type="number" min="1" max="${max}" value="${qtd || ''}"> <span class="mut">de ${max}</span></label>
-      <button class="btn pri" data-acao="fazer-disc">Fazer questões</button></div>
-      ${nome === 'Matemática' ? `<div class="linha"><button class="btn mini" data-acao="formula-lista">Fórmulas já decoradas (${Formulas.decoradas().length})</button></div>` : ''}
+      <button class="btn pri" data-acao="fazer-disc">Fazer questões</button>${personalizar}</div>
+      ${formulasBt}
       <div class="linha"><span class="mut">Atalhos</span>${qtdBotoes('qtd-disc', [...new Set([5, 10, 20, 30].filter(n => n < max).concat(max))], qtd)}<span class="mut">sorteia por igual entre as matérias que você já viu</span></div></section>`
     : '<div class="caixa-aviso">Ainda não há questões liberadas desta disciplina.</div>';
 
@@ -12434,7 +12452,9 @@ function montagemPorAssunto() {
 const totalProprio = () => nomesDisc().reduce((s, n) => s + (escolha.proprio[n] || 0), 0);
 function telaSimulado() {
   const aba = (v, t, sub) => `<button class="aba ${escolha.abaSim === v ? 'on' : ''}" data-acao="aba-sim" data-v="${v}"><b>${t}</b><span class="mut">${sub}</span></button>`;
-  const seletorModo = () => `<div class="linha modo-proprio">${[['total', 'Total por disciplina (assuntos sorteados)'], ['assunto', 'Escolher por assunto']].map(([v, t]) => `<button class="opcao ${escolha.modoProprio === v ? 'sel' : ''}" data-acao="modo-proprio" data-v="${v}">${t}</button>`).join('')}</div>`;
+  const seletorModo = () => `<div class="linha modo-proprio">${escolha.modoProprio === 'assunto'
+    ? '<b>Escolha os temas de cada disciplina (toque no nome para abrir)</b><button class="btn" data-acao="modo-proprio" data-v="total">Fechar</button>'
+    : '<button class="btn" data-acao="modo-proprio" data-v="assunto">Personalizar</button><span class="mut">para escolher os temas; sem isso, os temas são sorteados</span>'}</div>`;
   let corpo;
   if (escolha.abaSim === 'pmesp') {
     const sim = N.montarSimulado(escolha.simulado, A.estado.vistos, A.estado.h.respostas);
@@ -12552,7 +12572,7 @@ let retomada = false;         // sessão reaberta, esperando "Continuar"
 let modalAberto = false;
 let avisoDesfazer = null;
 let ultimoTick = Date.now();
-const escolha = { treino: 20, simulado: 60, periodo: 0, abaSim: 'pmesp', abaEst: 'resumo', porDisc: {}, proprio: {}, modoProprio: 'total', porAssunto: {}, ordem: 'misturar' };
+const escolha = { treino: 20, simulado: 60, periodo: 0, abaSim: 'pmesp', abaEst: 'resumo', porDisc: {}, proprio: {}, modoProprio: 'total', porAssunto: {}, ordem: 'misturar', modoDisc: 'total', temas: {} };
 
 /* ---------- formatação ---------- */
 function mmss(seg) {
@@ -13074,6 +13094,16 @@ const ACOES = {
     if (!n) return toast('Digite quantas questões você quer fazer.');
     iniciarSessao('disciplina', N.montarTreino(x.liberadas, n, A.estado.h.respostas), { titulo: N.disc(rota.disc).curto });
   },
+  'modo-disc': d => { escolha.modoDisc = d.v; desenhar(); },
+  'fazer-temas': () => {
+    const x = situacaoDisc(rota.disc), respostas = A.estado.h.respostas, lista = [];
+    for (const a of assuntosDe(x.liberadas)) {
+      const doAssunto = x.liberadas.filter(q => q.a === a), qtd = Math.min(escolha.temas[chaveAssunto(rota.disc, a)] || 0, doAssunto.length);
+      if (qtd) lista.push(...N.montarTreino(doAssunto, qtd, respostas));
+    }
+    if (!lista.length) return toast('Digite quantas questões quer em pelo menos um tema.');
+    iniciarSessao('disciplina', escolha.ordem === 'misturar' ? N.misturar(lista) : lista, { titulo: `${N.disc(rota.disc).curto} · temas escolhidos` });
+  },
   'aba-sim': d => { escolha.abaSim = d.v; desenhar(); },
   'formula-liga': () => { Formulas.alternar(); desenhar(); },
   'formula-decorei': d => { Formulas.decorei(d.v); desenhar(); toast('Não mostro mais essa fórmula. Para trazer de volta: “Já decoradas”.'); },
@@ -13160,11 +13190,13 @@ document.addEventListener('input', e => {
     let v = Math.max(0, Math.floor(+c.value || 0));
     const demais = v > max;
     if (demais) { v = max; c.value = max; }
-    escolha.porAssunto[c.dataset.assunto] = v;
+    const temas = c.closest('[data-temas]');
+    (temas ? escolha.temas : escolha.porAssunto)[c.dataset.assunto] = v;
     c.closest('tr').querySelector('.excesso').textContent = demais ? `Só existem ${max}: ajustei para ${max}.` : '';
-    $('#total-assunto').textContent = totalAssunto();
-    const caixa = c.closest('details');
-    caixa.querySelector('.escolhidas').textContent = [...caixa.querySelectorAll('input')].reduce((s, i) => s + (+i.value || 0), 0);
+    const caixa = temas || c.closest('details');
+    const soma = [...caixa.querySelectorAll('input[data-assunto]')].reduce((s, i) => s + (+i.value || 0), 0);
+    if (temas) $('#total-tema').textContent = soma;
+    else { $('#total-assunto').textContent = totalAssunto(); caixa.querySelector('.escolhidas').textContent = soma; }
   } else if (c.dataset.proprio) {
     escolha.proprio[c.dataset.proprio] = Math.min(+c.max, Math.max(0, Math.floor(+c.value || 0)));
     $('#total-proprio').textContent = totalProprio();
