@@ -237,6 +237,33 @@ summary{display:flex;gap:18px;align-items:center;cursor:pointer;padding:7px 0;fl
 .linha.proprio{margin-top:14px}
 .temas>*+*{margin-top:12px}
 .temas table,.temas>.linha,[data-temas]{max-width:760px}
+.voltar{align-self:flex-start;margin-bottom:-14px}
+.rodape{margin-top:0}
+#menu{position:fixed;top:12px;left:184px;z-index:8;width:38px;height:36px;border:1px solid var(--linha);border-radius:3px;background:var(--fundo);font-size:19px;line-height:1}
+#app:has(.pausa)+#menu{display:none}
+html.sem-lado #menu{left:10px}
+html.sem-lado .topo:not(.sessao),html.sem-lado .lado-sessao{display:none}
+html.sem-lado #app:has(>.topo:not(.sessao)),html.sem-lado #app:has(>.lado-sessao){padding-left:0}
+html.sem-lado main,html.sem-lado .avisos{padding-left:60px}
+html.sem-lado .topo.sessao{padding-left:60px}
+@media (max-width:1150px){#menu{left:158px}}
+@media (max-width:700px){
+  #menu{display:none}
+  html.sem-lado .topo:not(.sessao){display:flex}
+  html.sem-lado .lado-sessao.sim{display:block}
+  html.sem-lado main,html.sem-lado .avisos,html.sem-lado .topo.sessao{padding-left:12px}
+  .rodape .btn{flex:1;min-height:52px}
+}
+.reforco-q{border-left:5px solid var(--d);padding-left:14px;margin:18px 0}
+.reforco .formulas{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+@media print{
+  .topo,#menu,.avisos,.so-tela,.voltar{display:none!important}
+  #app:has(>.topo:not(.sessao)),#app{padding-left:0!important}
+  main,main.estreito{padding:0!important;max-width:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  :root{--fundo:#fff!important}body{background:#fff}
+  .reforco-q .ident,.reforco-q .alt,.quadro,.com,.passo,tr{break-inside:avoid}
+}
 .excesso{color:var(--perigo);font-size:13.5px}
 
 @media (max-width:1150px){
@@ -347,6 +374,7 @@ const Tema = (() => {
 </head>
 <body>
 <div id="app"><noscript>Ative o JavaScript para usar o app.</noscript></div>
+<button id="menu" title="Mostrar ou ocultar o menu" aria-label="Mostrar ou ocultar o menu">☰</button>
 <!-- dados gerados por C:\work\banco\exporta_app.py -->
 <script>
 window.BANCO = {
@@ -11782,7 +11810,7 @@ const N = (() => {
   const SIT = [
     { id: 'acerto', nome: 'acertei', cor: '#2E8B57' },
     { id: 'erro', nome: 'errei com certeza', cor: '#C0392B' },
-    { id: 'chute', nome: 'chutei', cor: '#E3A008' },
+    { id: 'chute', nome: 'chutei e errei', cor: '#E3A008' },
     { id: 'naosei', nome: 'não sei', cor: '#8C96A3' },
     { id: 'branco', nome: 'em branco', cor: 'var(--branco)' },
   ];
@@ -11794,7 +11822,8 @@ const N = (() => {
     return { curto: nome, cor, grupo: adm ? 'adm' : null, bloco: adm ? 'adm' : null };
   }
   const sorteio = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const situacao = r => r.branco ? 'branco' : r.naosei ? 'naosei' : r.chutei ? 'chute' : r.certa ? 'acerto' : 'erro';
+  /* Acertou é acerto, mesmo marcado como chute. O chute fica guardado em r.chutei, para reforço. */
+  const situacao = r => r.branco ? 'branco' : r.naosei ? 'naosei' : r.certa ? 'acerto' : r.chutei ? 'chute' : 'erro';
   const doisDig = n => String(n).padStart(2, '0');
   const dia = d => { d = new Date(d); return `${d.getFullYear()}-${doisDig(d.getMonth() + 1)}-${doisDig(d.getDate())}`; };
   const somaDias = (d, n) => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() + n); return dia(x); };
@@ -11904,9 +11933,10 @@ const N = (() => {
   }
 
   function resumo(respostas) {
-    const r = { n: respostas.length, acerto: 0, erro: 0, chute: 0, naosei: 0, branco: 0, tempo: 0, comTempo: 0, pausas: 0, pausado: 0 };
+    const r = { n: respostas.length, acerto: 0, erro: 0, chute: 0, naosei: 0, branco: 0, duvida: 0, tempo: 0, comTempo: 0, pausas: 0, pausado: 0 };
     for (const x of respostas) {
       r[situacao(x)]++;
+      if (x.chutei && situacao(x) === 'acerto') r.duvida++;
       r.tempo += x.tempo; if (x.tempo > 0) r.comTempo++;
       r.pausas += x.pausas; r.pausado += x.tempoPausado;
     }
@@ -12186,15 +12216,15 @@ const Formulas = (() => {
   /* O desenhador quebra o "ç" dentro de \mathrm; em \text sai certo. */
   const acentos = l => l.replace(/\\mathrm\{([^{}]*ç[^{}]*)\}/g, '\\text{$1}');
 
-  function quadro(id) {
+  function quadro(id, soLer = false) {
     const f = DADOS.formulas[id];
     return `<div class="quadro"><div class="quadro-topo"><b>${f.titulo}</b><span class="mut">${f.cap}</span></div>
       ${f.linhas.map(l => `<div class="conta" data-tex="${esc(acentos(l))}"></div>`).join('')}
-      <details id="fo-${esc(id)}"><summary>O que é, letras e quando usar</summary>
+      <details id="fo-${esc(id)}" ${soLer ? 'open' : ''}><summary>O que é, letras e quando usar</summary>
         ${f.oque ? `<p><b>O que é:</b> ${f.oque}</p>` : ''}
         ${f.letras.length ? `<dl>${f.letras.map(([s, m]) => `<dt>${s}</dt><dd>${m}</dd>`).join('')}</dl>` : ''}
         ${f.quando ? `<p><b>Quando usar:</b> ${f.quando}</p>` : ''}</details>
-      <button class="btn mini" data-acao="formula-decorei" data-v="${esc(id)}">Já decorei</button></div>`;
+      ${soLer ? '' : `<button class="btn mini" data-acao="formula-decorei" data-v="${esc(id)}">Já decorei</button>`}</div>`;
   }
 
   /* Vazio quando está desligado, fora de Matemática ou com tudo decorado. */
@@ -12203,7 +12233,7 @@ const Formulas = (() => {
     const todas = DADOS.porAssunto[q.a] || [], fora = decoradas();
     if (!todas.length) return '<aside class="formulas"><p class="mut">Seu PDF não tem fórmula para este assunto.</p></aside>';
     const ids = todas.filter(id => !fora.includes(id));
-    return ids.length ? `<aside class="formulas">${ids.map(quadro).join('')}</aside>` : '';
+    return ids.length ? `<aside class="formulas">${ids.map(id => quadro(id)).join('')}</aside>` : '';
   }
 
   function lista() {
@@ -12212,7 +12242,9 @@ const Formulas = (() => {
       : '<p class="mut">Nenhuma fórmula marcada como decorada.</p>';
   }
 
-  return { barra, painel, comPainel, lista, alternar, decorei, reativar, decoradas };
+  const idsDoAssunto = a => DADOS.porAssunto[a] || [];
+
+  return { quadro, idsDoAssunto, barra, painel, comPainel, lista, alternar, decorei, reativar, decoradas };
 })();
 
 </script>
@@ -12234,7 +12266,7 @@ function tabelaAssuntos(respostas, minimo) {
       const r = N.resumo(l), poucas = r.n < minimo;
       return `<div class="assunto"><div class="linha"><span>${esc(assunto)}</span><span class="sp"></span>${poucas ? '<span class="mut">poucas questões</span>' : `<b>${r.pct}%</b>`}</div>
         <div class="bar ${poucas ? 'fraca' : ''}"><i style="width:${r.pct}%;background:${d.cor}"></i></div>
-        <div class="mut">${r.n} questões · errei ${r.erro} · chutei ${r.chute} · não sei ${r.naosei}${temBranco ? ` · em branco ${r.branco}` : ''} · tempo ${tempoMedio(r.media)}</div></div>`;
+        <div class="mut">${r.n} questões · errei ${r.erro + r.chute} · não sei ${r.naosei}${r.duvida ? ` · acertei chutando ${r.duvida}` : ''}${temBranco ? ` · em branco ${r.branco}` : ''} · tempo ${tempoMedio(r.media)}</div></div>`;
     }).join('');
     return `<div class="grupo" style="border-top-color:${d.cor}"><h3 style="color:${d.cor}">${esc(d.curto)}</h3>${itens}</div>`;
   }).join('') + '</div>';
@@ -12292,7 +12324,7 @@ function telaResultado() {
 
   const item = ([x, num], aberta) => {
     const q = porId.get(x.qid), sit = N.SIT.find(s => s.id === N.situacao(x)), d = N.disc(x.disciplina);
-    const cab = `<summary><b>${num}</b><span><span class="ponto-cor" style="background:${d.cor}"></span>${esc(d.curto)} · ${esc(x.assunto)}</span><span class="sp"></span><span>marcou <b>${x.marcada || '—'}</b></span><span>gabarito <b>${x.gabarito}</b></span><span class="sel-sit">${sit.nome}</span><span class="n">${mmss(x.tempo)}</span></summary>`;
+    const cab = `<summary><b>${num}</b><span><span class="ponto-cor" style="background:${d.cor}"></span>${esc(d.curto)} · ${esc(x.assunto)}</span><span class="sp"></span><span>marcou <b>${x.marcada || '—'}</b></span><span>gabarito <b>${x.gabarito}</b></span><span class="sel-sit">${sit.nome}${sit.id === 'acerto' && x.chutei ? ' (chute)' : ''}</span><span class="n">${mmss(x.tempo)}</span></summary>`;
     const corpo = q ? `${identificacao(q)}${enunciado(q)}${alternativas(q, { marcada: x.marcada, correcao: true })}${comentario(q, x.marcada)}` : '<p class="mut">Esta questão não está mais no banco.</p>';
     return `<div class="questao-feita" style="--d:${d.cor}"><details id="d-${x.id}" ${aberta ? 'open' : ''}>${cab}<div class="detalhe">${corpo}</div></details>${aberta ? `<div class="linha motivo-linha"><span class="mut">Motivo do erro:</span>${botoesMotivo(x)}</div>` : ''}</div>`;
   };
@@ -12304,7 +12336,7 @@ function telaResultado() {
     <section class="placar"><div><span class="mut">Aproveitamento</span><b class="aprov">${r.pct}%</b></div>
       <div><span class="mut">Acertos</span><b class="boa">${r.acerto}</b></div><div><span class="mut">Erros</span><b class="ruim">${r.n - r.acerto}</b></div>
       <div><span class="mut">Tempo</span><b>${mmss(sessao.tempoTotal)}</b></div></section>
-    <p class="mut">${r.acerto} ${r.acerto === 1 ? 'acerto' : 'acertos'} em ${r.n} ${sim ? 'questões; em branco conta como erro' : 'respondidas'}${faltaram > 0 ? ` · ${faltaram} ficaram sem responder e não contam` : ''} · chute e “não sei” contam como erro.</p>
+    <p class="mut">${r.acerto} ${r.acerto === 1 ? 'acerto' : 'acertos'} em ${r.n} ${sim ? 'questões; em branco conta como erro' : 'respondidas'}${faltaram > 0 ? ` · ${faltaram} ficaram sem responder e não contam` : ''} · “não sei” conta como erro${r.duvida ? ` · ${r.duvida} ${r.duvida === 1 ? 'acerto foi' : 'acertos foram'} no chute` : ''}.</p>
     <div class="parte"><h2 class="ruim">Erradas, comentadas (${erradas.length})</h2>${erradas.map(x => item(x, true)).join('') || '<p class="mut">Nenhum erro nesta sessão.</p>'}</div>
     <div class="parte"><h2 class="boa">Certas (${certas.length})</h2>${certas.length ? '<p class="mut">Toque na linha para ver a questão e o comentário.</p>' : '<p class="mut">Nenhum acerto nesta sessão.</p>'}${certas.map(x => item(x, false)).join('')}</div>
     <div class="grade4">${cartao('Média por questão', mmss(r.media), 'referência 3:00' + (r.media > 180 ? ' · acima ▲' : ''))}${cartao('Tempo pausado', mmss(sessao.tempoPausado), `${sessao.pausas} pausa(s), fora da contagem`)}
@@ -12399,7 +12431,7 @@ function telaDisciplina() {
   const linhas = assuntos.map(a => {
     const qs = x.liberadas.filter(q => q.a === a), l = resp.filter(q => q.assunto === a), z = N.resumo(l), j = veredito(z);
     const feitas = new Set(l.filter(q => !q.branco).map(q => q.qid));
-    return `<tr><td class="titulo">${esc(a)}${l.length ? `<div class="mut">errei ${z.erro} · chutei ${z.chute} · não sei ${z.naosei}${z.branco ? ` · em branco ${z.branco}` : ''}</div>` : ''}</td>
+    return `<tr><td class="titulo">${esc(a)}${l.length ? `<div class="mut">errei ${z.erro + z.chute} · não sei ${z.naosei}${z.duvida ? ` · acertei chutando ${z.duvida}` : ''}${z.branco ? ` · em branco ${z.branco}` : ''}</div>` : ''}</td>
       <td class="n" data-l="Resolvidas">${qs.filter(q => feitas.has(q.id)).length}/${qs.length}</td>
       <td class="meia" data-l="Acerto">${l.length ? `<div class="linha"><div class="bar"><i style="width:${z.pct}%;background:${d.cor}"></i></div><b>${z.pct}%</b></div>` : '<span class="mut">—</span>'}</td>
       <td class="n" data-l="Tempo médio">${z.media ? tempoMedio(z.media) : '—'}</td><td data-l="Situação" class="${j.classe}">${l.length ? j.texto : 'Não começou'}</td></tr>`;
@@ -12410,11 +12442,11 @@ function telaDisciplina() {
 
   const erradas = ultimosErros(resp);
   const rever = erradas.map(itemErro).join('');
-
   return topo('disciplina', nome) + `<main><h1 class="titulo-disc" style="border-color:${d.cor};color:${d.cor}">${esc(d.curto)}</h1>
     ${fazer}
     <div class="grade4">${cartao('Resolvidas', `${x.feitas}/${max}`, 'questões diferentes')}${cartao('Acerto', x.pct, r.n ? `<span class="${v.classe}">${v.texto}</span>` : 'nenhuma resposta ainda')}
-      ${cartao('Tempo médio por questão', r.media ? mmss(r.media) : '—', 'referência 3:00' + (r.media > 180 ? ' · acima ▲' : ''))}${cartao('Erros', r.n - r.acerto, `errei ${r.erro} · chutei ${r.chute} · não sei ${r.naosei}${r.branco ? ` · em branco ${r.branco}` : ''}`)}</div>
+      ${cartao('Tempo médio por questão', r.media ? mmss(r.media) : '—', 'referência 3:00' + (r.media > 180 ? ' · acima ▲' : ''))}${cartao('Erros', r.n - r.acerto, `errei ${r.erro + r.chute} · não sei ${r.naosei}${r.branco ? ` · em branco ${r.branco}` : ''}`)}</div>
+    ${erradas.length || ultimasDuvidas(resp).length ? `<div class="linha"><button class="btn" data-acao="ver-erros">Ver o que errei em ${esc(d.curto)} (${erradas.length})</button></div>` : ''}
     ${assuntos.length ? `<div class="parte"><h2>Por assunto</h2><table class="empilha"><tr><th>Assunto</th><th class="n">Resolvidas</th><th>Acerto</th><th class="n">Tempo médio</th><th>Situação</th></tr>${linhas}</table></div>` : ''}
     ${resp.length ? `<div class="duas"><div class="parte"><h2>Evolução semana a semana</h2>${graficoLinha(porSemana(resp), d.cor)}</div>
       <div class="parte"><h2>Por que errei</h2>${motivos.length ? motivos.map(m => `<div class="linha ponto"><span>${m[0]}</span><span class="sp"></span><b>${m[1]}</b></div>`).join('') : '<p class="mut">Sem erros registrados.</p>'}</div></div>` : ''}
@@ -12518,10 +12550,10 @@ function telaEstatistica() {
   }).join('');
 
   const lentas = resp.slice().sort((a, b) => b.tempo - a.tempo).slice(0, 10).map(x =>
-    `<tr><td class="titulo">${esc(N.disc(x.disciplina).curto)} · ${esc(x.assunto)}</td><td class="mut">${x.qid}</td><td class="n">${tempoMedio(x.tempo)}</td><td>${x.acerto ? 'acertei' : 'errei'}</td></tr>`).join('');
+    `<tr><td class="titulo">${esc(N.disc(x.disciplina).curto)} · ${esc(x.assunto)}</td><td class="mut">${x.qid}</td><td class="n">${tempoMedio(x.tempo)}</td><td>${N.situacao(x) === 'acerto' ? 'acertei' : 'errei'}</td></tr>`).join('');
 
   return topo('estatistica') + `<main>${cabeca}${abas}
-    <div class="grade4">${cartao('Respostas', r.n, 'chute e “não sei” contam como erro')}${cartao('Aproveitamento', r.pct + '%', `${r.acerto} acertos`)}${cartao('Tempo médio', mmss(r.media), 'referência 3:00' + (r.media > 180 ? ' · acima ▲' : ''))}${cartao('Pausas', r.pausas, mmss(r.pausado) + ' pausado em questões, fora da contagem')}</div>
+    <div class="grade4">${cartao('Respostas', r.n, `“não sei” conta como erro · ${r.duvida} acerto(s) no chute`)}${cartao('Aproveitamento', r.pct + '%', `${r.acerto} acertos`)}${cartao('Tempo médio', mmss(r.media), 'referência 3:00' + (r.media > 180 ? ' · acima ▲' : ''))}${cartao('Pausas', r.pausas, mmss(r.pausado) + ' pausado em questões, fora da contagem')}</div>
     <div class="parte"><h2>Por disciplina <span class="mut">acerto · tempo médio</span></h2>${porDisc}</div>
     <div class="duas">
       ${lista('3 pontos fortes', '#2E8B57', fortes, x => `${esc(x.d)} · ${x.n} questões`)}
@@ -12544,13 +12576,78 @@ function gerarCSV(respostas) {
   const cab = ['data_hora', 'sessao', 'modo', 'id_questao', 'disciplina', 'assunto', 'marcada', 'gabarito', 'acerto', 'chutei', 'nao_sei', 'em_branco', 'tempo_s', 'pausas', 'tempo_pausado_s', 'motivo_erro'];
   const sn = v => v ? 'sim' : 'não';
   const num = v => String(v).replace('.', ',');
-  const linhas = respostas.map(r => [new Date(r.data).toLocaleString('pt-BR'), r.sessao, r.modo, r.qid, r.disciplina, r.assunto, r.marcada || '', r.gabarito, sn(r.acerto), sn(r.chutei), sn(r.naosei), sn(r.branco), num(r.tempo), r.pausas, num(r.tempoPausado), r.motivo || '']);
+  const linhas = respostas.map(r => [new Date(r.data).toLocaleString('pt-BR'), r.sessao, r.modo, r.qid, r.disciplina, r.assunto, r.marcada || '', r.gabarito, sn(N.situacao(r) === 'acerto'), sn(r.chutei), sn(r.naosei), sn(r.branco), num(r.tempo), r.pausas, num(r.tempoPausado), r.motivo || '']);
   return '\uFEFF' + [cab, ...linhas].map(l => l.map(c => /[;"\n]/.test(c) ? `"${String(c).replace(/"/g, '""')}"` : c).join(';')).join('\r\n');
 }
 function exportar() {
   const hoje = N.dia(Date.now());
   baixar(`resultados-pmesp-${hoje}.json`, JSON.stringify(A.estado.h, null, 1), 'application/json');
   baixar(`resultados-pmesp-${hoje}.csv`, gerarCSV(A.estado.h.respostas), 'text/csv;charset=utf-8');
+}
+
+</script>
+<script>
+/* Meus erros e reforço. Usa só o que está no banco e no seu histórico. */
+'use strict';
+/* Última resposta de cada questão: acertada, mas marcada como chute. */
+function ultimasDuvidas(respostas) {
+  const ultima = new Map();
+  for (const r of respostas.slice().sort((a, b) => a.data.localeCompare(b.data))) if (porId.has(r.qid)) ultima.set(r.qid, r);
+  return [...ultima.values()].filter(r => N.situacao(r) === 'acerto' && r.chutei).reverse();
+}
+const doFiltro = () => A.estado.h.respostas.filter(r => !rota.disc || r.disciplina === rota.disc);
+function pontosFracos(respostas) {
+  return [...N.agrupar(respostas, r => r.disciplina + '|' + r.assunto).values()]
+    .map(l => ({ disc: l[0].disciplina, assunto: l[0].assunto, ...N.resumo(l) }))
+    .map(x => ({ ...x, errou: x.n - x.acerto })).filter(x => x.errou || x.duvida)
+    .sort((a, b) => b.errou - a.errou || a.pct - b.pct);
+}
+const oQueFazer = x => x.errou ? (x.pct < 60 ? 'Prioridade: releia os comentários e refaça este tema' : 'Releia os comentários das que errou') : 'Só confirmar: acertou com dúvida';
+function tabelaFracos(lista) {
+  return '<table class="empilha"><tr><th>Tema</th><th class="n">Errei</th><th class="n">Acertei chutando</th><th class="n">Acerto</th><th>O que fazer</th></tr>' +
+    lista.map(x => `<tr><td class="titulo"><span class="ponto-cor" style="background:${N.disc(x.disc).cor}"></span>${esc(x.assunto)}</td><td class="n" data-l="Errei">${x.errou}</td><td class="n" data-l="Acertei chutando">${x.duvida}</td><td class="n" data-l="Acerto">${x.pct}%</td><td data-l="O que fazer">${oQueFazer(x)}</td></tr>`).join('') + '</table>';
+}
+function porDisciplina(itens) {
+  const g = N.agrupar(itens, e => e.disciplina);
+  return nomesDisc().filter(n => g.has(n)).map(n => {
+    const d = N.disc(n);
+    return `<h3 style="color:${d.cor}">${esc(d.curto)}</h3>` + [...N.agrupar(g.get(n), e => e.assunto)].sort((a, b) => b[1].length - a[1].length)
+      .map(([assunto, l]) => `<details class="materia" id="m-${esc(n + '|' + assunto + '|' + l[0].chutei)}"><summary><b>${esc(assunto)}</b><span class="sp"></span><span class="mut">${l.length} ${l.length === 1 ? 'questão' : 'questões'}</span></summary>${l.map(itemErro).join('')}</details>`).join('');
+  }).join('');
+}
+
+function telaErros() {
+  const todas = A.estado.h.respostas;
+  const comAlgo = new Set([...ultimosErros(todas), ...ultimasDuvidas(todas)].map(r => r.disciplina));
+  const chip = (v, t) => `<button class="btn ${(rota.disc || '') === v ? 'sel' : ''}" data-acao="erros-disc" data-v="${esc(v)}">${esc(t)}</button>`;
+  const resp = doFiltro(), erros = ultimosErros(resp), duvidas = ultimasDuvidas(resp);
+  const filtros = `<div class="linha">${chip('', 'Todas')}${nomesDisc().filter(n => comAlgo.has(n) || n === rota.disc).map(n => chip(n, N.disc(n).curto)).join('')}</div>`;
+  const vazio = !erros.length && !duvidas.length;
+  return topo('erros') + `<main><h1>Meus erros</h1>${filtros}
+    ${vazio ? '<p class="mut">Nada para rever por aqui.</p>' : `<div class="linha"><button class="btn pri" data-acao="refazer-erros" ${erros.length ? '' : 'disabled'}>Refazer as que errei (${erros.length})</button><button class="btn" data-acao="ver-reforco">Ver reforço / salvar PDF</button></div>
+    <div class="parte"><h2>Onde estou fraco</h2>${tabelaFracos(pontosFracos(resp))}</div>
+    <div class="parte"><h2 class="ruim">Questões que errei (${erros.length})</h2>${erros.length ? '<p class="mut">Toque no tema e depois na questão para ver o comentário.</p>' + porDisciplina(erros) : '<p class="mut">Nenhum erro.</p>'}</div>
+    ${duvidas.length ? `<div class="parte"><h2>Acertei, mas chutei (${duvidas.length})</h2><p class="mut">Contam como acerto. Ficam aqui só para você firmar.</p>${porDisciplina(duvidas)}</div>` : ''}`}</main>`;
+}
+
+function telaReforco() {
+  const resp = doFiltro(), fracos = pontosFracos(resp), erros = ultimosErros(resp), duvidas = ultimasDuvidas(resp);
+  const questao = (e, i) => { const q = porId.get(e.qid); return `<div class="reforco-q" style="--d:${N.disc(e.disciplina).cor}"><h3>${i + 1}.</h3>${identificacao(q)}${enunciado(q)}${alternativas(q, { marcada: e.marcada, correcao: true })}${comentario(q, e.marcada)}</div>`; };
+  const quadros = [...new Set(fracos.filter(x => x.disc === 'Matemática').flatMap(x => Formulas.idsDoAssunto(x.assunto)))];
+  return topo('erros') + `<main class="estreito reforco"><h1>Reforço · ${esc(rota.disc ? N.disc(rota.disc).curto : 'todas as disciplinas')}</h1>
+    <p class="mut">${dataBR(Date.now())} · montado com o seu histórico e os comentários do banco.</p>
+    <div class="linha so-tela"><button class="btn pri" data-acao="imprimir">Baixar em PDF</button><span class="mut">Na janela que abrir, escolha “Salvar como PDF”.</span></div>
+    <div class="parte"><h2>Onde estou fraco</h2>${tabelaFracos(fracos)}</div>
+    ${quadros.length ? `<div class="parte"><h2>Fórmulas dos temas em que errei ou chutei</h2><div class="formulas">${quadros.map(id => Formulas.quadro(id, true)).join('')}</div></div>` : ''}
+    ${erros.length ? `<div class="parte"><h2>Questões que errei</h2>${erros.map(questao).join('')}</div>` : ''}
+    ${duvidas.length ? `<div class="parte"><h2>Acertei, mas chutei</h2>${duvidas.map(questao).join('')}</div>` : ''}</main>`;
+}
+
+function imprimir() {
+  const raiz = document.documentElement, tema = raiz.dataset.tema;
+  raiz.dataset.tema = 'claro';
+  window.addEventListener('afterprint', () => raiz.dataset.tema = tema, { once: true });
+  window.print();
 }
 
 </script>
@@ -12812,7 +12909,15 @@ function proxima() {
   tick();
   if (!S || S.tela !== 'correcao') return;
   if (S.i + 1 >= S.qids.length) { encerrar(); return; }
-  S.i++; S.tela = 'questao'; persistir(); desenhar();
+  S.i++; S.tela = telaDe(S.i); persistir(); desenhar();
+}
+/* No treino, questão já respondida reabre na correção: não dá para responder duas vezes. */
+const telaDe = i => S.modo !== 'simulado' && item(S.qids[i]).respondida ? 'correcao' : 'questao';
+function anterior() {
+  tick();
+  if (!S || S.i < 1 || S.pausado || S.pendenteNaoSei) return;
+  if (S.modo === 'simulado') return irPara(S.i - 1);
+  S.i--; S.tela = telaDe(S.i); persistir(); desenhar();
 }
 
 function pausar() {
@@ -12915,6 +13020,7 @@ function telaQuestao() {
       <button class="btn ${it.chutei ? 'sel' : ''}" data-acao="chutei" ${trava ? 'disabled' : ''}>Chutei${it.chutei ? ' ✓' : ''}</button>
       <button class="btn" data-acao="naosei" ${trava ? 'disabled' : ''}>Não sei</button>
       <span class="sp"></span>
+      ${S.i > 0 ? '<button class="btn" data-acao="anterior">← Anterior</button>' : ''}
       ${sim ? `<button class="btn" data-acao="depois">${it.respondida ? 'Próxima sem mudar →' : 'Deixar para depois →'}</button>` : ''}
       <button class="btn pri" data-acao="confirmar" ${trava ? 'disabled' : ''}>Confirmar <kbd>Enter</kbd></button>
     </div></div>${Formulas.painel(q)}</main>` + ladoSessao(q);
@@ -12947,7 +13053,7 @@ function botoesMotivo(r) {
 function telaCorrecao() {
   const q = atual(), it = item(), r = A.estado.h.respostas.find(x => x.id === it.resp);
   const sit = N.situacao(r);
-  const titulo = { acerto: 'Acertou', erro: 'Errou', chute: r.certa ? 'Acertou no chute (conta como erro)' : 'Chutou e errou', naosei: 'Não sei' }[sit];
+  const titulo = { acerto: r.chutei ? 'Acertou (marcado como chute)' : 'Acertou', erro: 'Errou', chute: 'Chutou e errou', naosei: 'Não sei' }[sit];
   const volta = N.filaRevisao(A.estado.h.respostas)[q.id];
   const ultima = S.i + 1 >= S.qids.length;
   return barraSessao(q) + `<main style="--d:${N.disc(q.disc).cor}">
@@ -12956,7 +13062,8 @@ function telaCorrecao() {
     <div class="duas"><div class="folha">${identificacao(q)}${enunciado(q)}${alternativas(q, { marcada: r.marcada, correcao: true })}</div>
     <div>${sit !== 'acerto' ? `<div class="destaque"><h3>Por que você errou? <span class="mut">(um clique)</span></h3>${botoesMotivo(r)}</div>` : ''}
       ${volta ? `<p class="mut">Volta na revisão em ${dataBR(volta.vence + 'T12:00')}.</p>` : ''}
-      <div class="folha">${comentario(q, r.marcada)}</div>${Formulas.barra(q)}${Formulas.painel(q)}</div></div></main>` + ladoSessao(q);
+      <div class="folha">${comentario(q, r.marcada)}</div>${Formulas.barra(q)}${Formulas.painel(q)}</div></div>
+    <div class="linha direita rodape">${S.i > 0 ? '<button class="btn" data-acao="anterior">← Anterior</button>' : ''}<button class="btn pri" data-acao="proxima">${ultima ? 'Ver resultado' : 'Próxima →'} <kbd>Enter</kbd></button></div></main>` + ladoSessao(q);
 }
 
 /* ---------- início ---------- */
@@ -13019,11 +13126,25 @@ function topo(ativo, discAtiva) {
   if (e.arquivo === 'permissao') avisos += `<div class="caixa-aviso linha"><span>O Chrome precisa da sua permissão para gravar na pasta dados.</span><span class="sp"></span><button class="btn" data-acao="conectar">Permitir</button></div>`;
   if (e.aviso) avisos += `<div class="caixa-aviso linha"><span>${esc(e.aviso)}</span><span class="sp"></span>${e.arquivo === 'divergente' ? '<button class="btn pri" data-acao="juntar">Juntar os dois (recomendado)</button><button class="btn" data-acao="usar-arquivo">Ficar só com o arquivo</button>' : ''}${['erro', 'corrompido'].includes(e.arquivo) ? '<button class="btn" data-acao="conectar">Escolher a pasta de novo</button>' : ''}</div>`;
   if (e.avisoVistos) avisos += `<div class="caixa-aviso">${esc(e.avisoVistos)}</div>`;
-  return `<header class="topo"><b class="marca">Questões PMESP</b>${[['inicio', 'Início'], ['simulado', 'Simulado'], ['estatistica', 'Estatística'], ['historico', 'Histórico']].map(([r, t]) => `<button class="nav ${ativo === r ? 'on' : ''}" data-acao="rota" data-v="${r}">${t}</button>`).join('')}
+  return `<header class="topo"><b class="marca">Questões PMESP</b>${[['inicio', 'Início'], ['simulado', 'Simulado'], ['estatistica', 'Estatística'], ['historico', 'Histórico'], ['erros', 'Meus erros']].map(([r, t]) => `<button class="nav ${ativo === r ? 'on' : ''}" data-acao="rota" data-v="${r}">${t}</button>`).join('')}
 ${listaDiscs(discAtiva)}<span class="sp"></span><span class="mut so-pc">Prova em 28/02/2027 · faltam ${dias} dias</span>${seletorTema()}${botaoSync()}${window.showDirectoryPicker ? `<button class="sync ${sync[0]}" data-acao="conectar">${sync[1]}</button>` : ''}</header>${avisos ? `<div class="avisos">${avisos}</div>` : ''}`;
 }
 
-function ir(nome, params = {}) { rota = { nome, ...params }; desenhar(); window.scrollTo(0, 0); }
+const pilha = [];             // páginas por onde passou, para o "Voltar"
+function ir(nome, params = {}) {
+  const nova = { nome, ...params };
+  if (JSON.stringify(nova) !== JSON.stringify(rota)) pilha.push(rota);
+  rota = nova; desenhar(); window.scrollTo(0, 0);
+}
+/* Toda troca de página começa da tela principal dela. */
+function limparEscolhas() {
+  Object.assign(escolha, { modoDisc: 'total', modoProprio: 'total', abaSim: 'pmesp', abaEst: 'resumo', periodo: 0, temas: {}, porAssunto: {}, porDisc: {}, proprio: {} });
+  chaveTela = '';
+}
+const LS_MENU = 'pmesp.menuOculto';
+const aplicarMenu = () => document.documentElement.classList.toggle('sem-lado', localStorage.getItem(LS_MENU) === '1');
+$('#menu').onclick = e => { localStorage.setItem(LS_MENU, localStorage.getItem(LS_MENU) === '1' ? '0' : '1'); aplicarMenu(); e.currentTarget.blur(); tick(); desenhar(); };
+aplicarMenu();
 
 let chaveTela = '';
 function desenhar() {
@@ -13033,13 +13154,14 @@ function desenhar() {
     html = escondida ? telaPausa() : S.tela === 'questao' ? telaQuestao() : S.tela === 'entrega' ? telaEntrega() : telaCorrecao();
     chave = `${S.id}:${S.i}:${escondida ? 'pausa' : S.tela}`;
   } else {
-    html = { inicio: telaInicio, disciplina: telaDisciplina, simulado: telaSimulado, estatistica: telaEstatistica, historico: telaHistorico, resultado: telaResultado }[rota.nome]();
+    html = { inicio: telaInicio, disciplina: telaDisciplina, simulado: telaSimulado, estatistica: telaEstatistica, historico: telaHistorico, resultado: telaResultado, erros: telaErros, reforco: telaReforco }[rota.nome]();
     chave = rota.nome + (rota.id || rota.disc || '');
   }
   const estavam = chave === chaveTela ? [...document.querySelectorAll('details[id]')].map(d => [d.id, d.open]) : [];
   const y = window.scrollY;
   tela().innerHTML = html;
   estavam.forEach(([id, aberto]) => { const d = document.getElementById(id); if (d) d.open = aberto; });
+  if (!S && pilha.length && rota.nome !== 'inicio') tela().querySelector('main')?.insertAdjacentHTML('afterbegin', '<button class="btn voltar" data-acao="voltar">← Voltar</button>');
   formulas(tela());
   atualizarRelogios();
   window.scrollTo(0, chave === chaveTela ? y : 0);
@@ -13073,9 +13195,16 @@ function marcar(l) {
   tick(); item().marcada = l; persistir(); desenhar();
 }
 const ACOES = {
-  rota: d => ir(d.v),
+  rota: d => { limparEscolhas(); ir(d.v); },
+  voltar: () => { const r = pilha.pop(); if (r) { limparEscolhas(); rota = r; desenhar(); window.scrollTo(0, 0); } },
+  anterior,
+  'ver-erros': () => { const disc = rota.disc; limparEscolhas(); ir('erros', { disc }); },
+  'erros-disc': d => { rota = { nome: 'erros', disc: d.v || undefined }; desenhar(); },
+  'ver-reforco': () => ir('reforco', { disc: rota.disc }),
+  imprimir: () => imprimir(),
+  'refazer-erros': () => iniciarSessao('revisao', N.misturar(ultimosErros(doFiltro()).map(r => porId.get(r.qid))), { titulo: 'Refazendo meus erros' }),
   disciplina: d => {
-    if (!S) return ir('disciplina', { disc: d.v });
+    if (!S) { limparEscolhas(); return ir('disciplina', { disc: d.v }); }
     fecharDesfazer(); tick();
     modal('Sair da sessão?', `<p>Para abrir <b>${esc(N.disc(d.v).curto)}</b>, a sessão atual é finalizada. O que você já respondeu fica salvo.</p>`, [
       { rotulo: 'Continuar a sessão', acao: () => {} }, { rotulo: 'Finalizar e abrir', classe: 'pri', acao: () => encerrar({ nome: 'disciplina', disc: d.v }) }]);
