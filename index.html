@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<script>window.GITHUB = true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Questões PMESP</title>
@@ -12223,20 +12224,24 @@ const A = (() => {
     ouvinte();
   }
 
-  return { estado, iniciar, conectar, salvar, resolver, juntar, importar, receber, aoSalvar: f => { avisarSalvo = f; } };
+  return { estado, iniciar, conectar, salvar, resolver, juntar, importar, receber, assinatura, aoSalvar: f => { avisarSalvo = f; } };
 })();
 
 </script>
 <script>
 /* Sincroniza o histórico entre aparelhos.
    Versão do Claude (publicar.py artefato liga window.ARTEFATO): banco de dados privado da conta, um documento por sessão.
-   Versão Cloudflare (window.PUBLICADO): POST em /api/sync. */
+   Versão Cloudflare (window.PUBLICADO): POST em /api/sync.
+   Versão do GitHub Pages (publicar.py github liga window.GITHUB): historico.json num repositório privado, com uma chave colada em cada aparelho. */
 'use strict';
 const Sync = (() => {
   const nuvem = !!window.ARTEFATO;
-  const estado = { ativo: nuvem || !!window.PUBLICADO, nuvem, situacao: 'indo' };
+  const github = !!window.GITHUB;
+  const estado = { ativo: nuvem || github || !!window.PUBLICADO, nuvem, github, situacao: 'indo' };
+  const LS_CHAVE = 'pmesp.chave', REPO = 'https://api.github.com/repos/MatheusAugustoEC/estudo-historico';
+  const chave = () => (localStorage.getItem(LS_CHAVE) || '').trim();
   let ouvinte = () => {}, espera = null, emCurso = null, repetir = false;
-  let colecao = null, parar = null, limite = null, confirmado = false;
+  let colecao = null, parar = null, limite = null, confirmado = false, respondeu = false;
   const naNuvem = new Map(); // id do documento -> conteúdo que o banco tem
 
   /* Texto com as chaves em ordem, para comparar o que está aqui com o que está lá. */
@@ -12257,10 +12262,10 @@ const Sync = (() => {
   function situar(s) { if (estado.situacao !== s) { estado.situacao = s; ouvinte(false); } }
 
   async function gravarNuvem() {
-    /* Nada é gravado antes de o banco responder: um aparelho vazio não pode passar por cima. */
+    /* Espera o banco dizer o que já tem. Se ele demorar, grava assim mesmo: cada sessão é um documento, e aparelho sem nada não grava nada. */
     if (!confirmado) return;
     const pendentes = [...documentos(A.estado.h)].filter(([n, d]) => naNuvem.get(n) !== texto(d));
-    if (!pendentes.length) { situar(navigator.onLine ? 'ok' : 'offline'); return; }
+    if (!pendentes.length) { situar(respondeu && navigator.onLine ? 'ok' : 'offline'); return; }
     situar('indo');
     try {
       for (const [n, d] of pendentes) {
@@ -12269,7 +12274,8 @@ const Sync = (() => {
         naNuvem.set(n, t);
       }
       situar('ok');
-    } catch {
+    } catch (e) {
+      estado.codigo = e?.code || e?.message || '';
       situar(navigator.onLine ? 'erro' : 'offline');
       espera = setTimeout(agora, 15000);
     }
@@ -12285,7 +12291,7 @@ const Sync = (() => {
     }
     const mudou = A.receber(h);
     if (mudou) ouvinte(true);
-    if (!snap.metadata.fromCache) { confirmado = true; clearTimeout(limite); agora(); }
+    if (!snap.metadata.fromCache) { confirmado = respondeu = true; clearTimeout(limite); agora(); }
   }
 
   async function ligarNuvem() {
@@ -12296,9 +12302,9 @@ const Sync = (() => {
       if (!id) { situar('semconta'); return; }
       colecao = db.collection('data/users/' + id);
       clearTimeout(limite);
-      limite = setTimeout(() => { if (!confirmado) situar('offline'); }, 10000);
-      parar = colecao.onSnapshot(chegou, () => { parar = null; confirmado = false; situar('erro'); });
-    } catch { situar('erro'); }
+      limite = setTimeout(() => { if (!confirmado) { confirmado = true; agora(); } }, 6000);
+      parar = colecao.onSnapshot(chegou, e => { parar = null; confirmado = false; estado.codigo = e?.code || ''; situar('erro'); });
+    } catch (e) { estado.codigo = e?.code || e?.message || ''; situar('erro'); }
   }
 
   async function enviarServidor() {
@@ -12313,17 +12319,75 @@ const Sync = (() => {
     ouvinte(mudou);
   }
 
+  const api = (caminho, opcoes = {}) => fetch(REPO + caminho, { cache: 'no-store', ...opcoes,
+    headers: { accept: 'application/vnd.github+json', authorization: 'Bearer ' + chave() } });
+  function falha(r) { const e = new Error('http'); e.code = r.status; return e; }
+  const paraBase64 = t => { const b = new TextEncoder().encode(t); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
+  const deBase64 = t => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, '')), c => c.charCodeAt(0)));
+
+  /* Lê o que está no repositório. Arquivo que ainda não existe é histórico vazio. */
+  async function lerGithub() {
+    const r = await api('/contents/historico.json');
+    if (r.status === 404) {
+      const repo = await api('');
+      if (!repo.ok) throw falha(repo);
+      return { sha: null, h: { versao: 1, respostas: [], sessoes: [] } };
+    }
+    if (!r.ok) throw falha(r);
+    const a = await r.json();
+    let conteudo = a.content;
+    if (!conteudo) { // acima de 1 MB o GitHub manda o conteúdo por outro endereço
+      const b = await api('/git/blobs/' + a.sha);
+      if (!b.ok) throw falha(b);
+      conteudo = (await b.json()).content;
+    }
+    const h = JSON.parse(deBase64(conteudo));
+    if (!Array.isArray(h.respostas) || !Array.isArray(h.sessoes)) throw new Error('arquivo ilegível');
+    return { sha: a.sha, h };
+  }
+
+  async function enviarGithub() {
+    if (!chave()) { situar('semchave'); return; }
+    situar('indo');
+    try {
+      /* Sempre lê e junta antes de gravar. Se outro aparelho gravar no meio, o GitHub recusa e a volta recomeça. */
+      for (let tentativa = 0; ; tentativa++) {
+        const la = await lerGithub();
+        const mudou = A.receber(la.h);
+        if (mudou) ouvinte(true);
+        if (A.assinatura(la.h) === A.assinatura(A.estado.h)) break;
+        const r = await api('/contents/historico.json', { method: 'PUT', body: JSON.stringify({
+          message: `historico: ${A.estado.h.respostas.length} respostas`, content: paraBase64(JSON.stringify(A.estado.h, null, 1)), ...(la.sha && { sha: la.sha }) }) });
+        if (r.ok) break;
+        if (![409, 422].includes(r.status) || tentativa > 2) throw falha(r);
+      }
+      estado.situacao = 'ok';
+    } catch (e) {
+      estado.codigo = e.code || e.message;
+      estado.situacao = !navigator.onLine ? 'offline' : e.code === 401 ? 'chaveruim' : 'erro';
+      if (estado.situacao !== 'chaveruim') espera = setTimeout(agora, 30000);
+    }
+    ouvinte(false);
+  }
+
+  function conectar(nova) {
+    nova = String(nova).trim();
+    if (!nova) return;
+    localStorage.setItem(LS_CHAVE, nova);
+    return agora();
+  }
+
   /* Uma sincronização por vez; pedido feito no meio dela vira mais uma no fim. */
   function agora() {
     if (!estado.ativo) return Promise.resolve();
     clearTimeout(espera);
     if (nuvem && !parar) return ligarNuvem();
     if (emCurso) { repetir = true; return emCurso; }
-    emCurso = (nuvem ? gravarNuvem() : enviarServidor()).finally(() => { emCurso = null; if (repetir) { repetir = false; agora(); } });
+    emCurso = (nuvem ? gravarNuvem() : github ? enviarGithub() : enviarServidor()).finally(() => { emCurso = null; if (repetir) { repetir = false; agora(); } });
     return emCurso;
   }
   /* Na nuvem grava na hora, para não perder nada se a aba for fechada logo depois. */
-  function depois() { if (estado.ativo) { clearTimeout(espera); espera = setTimeout(agora, nuvem ? 0 : 1500); } }
+  function depois() { if (estado.ativo) { clearTimeout(espera); espera = setTimeout(agora, nuvem || github ? 0 : 1500); } }
 
   function iniciar(aoMudar) {
     if (!estado.ativo) return;
@@ -12333,7 +12397,7 @@ const Sync = (() => {
     document.addEventListener('visibilitychange', () => { if (!nuvem || parar) agora(); });
     return nuvem ? ligarNuvem() : agora();
   }
-  return { estado, iniciar, agora };
+  return { estado, iniciar, agora, conectar };
 })();
 
 </script>
@@ -13306,24 +13370,27 @@ function seletorTema(classe = '') {
 }
 function botaoSync() {
   if (!Sync.estado.ativo) return '';
-  const [classe, texto] = { ok: ['ok', '● Sincronizado'], indo: ['', '↻ Sincronizando…'], offline: ['off', '○ Sem internet: salvo no aparelho'], semconta: ['erro', '⚠ Sem nuvem: entre na sua conta Claude'],
+  const [classe, texto] = { ok: ['ok', '● Sincronizado'], indo: ['', '↻ Sincronizando…'], offline: ['off', '○ Sem internet: salvo no aparelho'], semconta: ['erro', '⚠ Sem nuvem: entre na sua conta Claude'], semchave: ['erro', '⚠ Não está salvando: conectar'], chaveruim: ['erro', '⚠ Chave recusada: colar outra'],
     entrar: ['erro', '⚠ Entre de novo para sincronizar'], erro: ['erro', '⚠ Não sincronizou · tentar de novo'] }[Sync.estado.situacao];
-  return `<button class="sync ${classe}" data-acao="sincronizar">${texto}</button>`;
+  const s = Sync.estado, detalhe = !(s.nuvem || s.github) || ['semchave', 'chaveruim'].includes(s.situacao) ? '' : s.situacao === 'erro' ? ` (${esc(s.codigo || '?')})` : ` · ${A.estado.h.respostas.length} respostas`;
+  return `<button class="sync ${classe}" data-acao="sincronizar">${texto}${detalhe}</button>`;
 }
 function topo(ativo, discAtiva) {
   const dias = Math.ceil((PROVA - new Date().setHours(0, 0, 0, 0)) / 864e5);
   const e = A.estado;
   const sync = { ok: ['ok', '● historico.json salvo'], desconectado: ['off', '○ Escolher a pasta dados'], permissao: ['off', '○ Liberar gravação na pasta'], divergente: ['erro', '⚠ Histórico divergente'], corrompido: ['erro', '⚠ historico.json ilegível'], erro: ['erro', '⚠ Erro ao gravar'] }[e.arquivo];
   let avisos = '';
-  if (Sync.estado.ativo) {
+  if (Sync.estado.github && ['semchave', 'chaveruim'].includes(Sync.estado.situacao)) {
+    avisos += '<div class="caixa-aviso linha"><span><b>Este aparelho ainda não está salvando na nuvem.</b> Cole a chave uma vez e o histórico passa a ser gravado sozinho.</span><span class="sp"></span><button class="btn pri" data-acao="sincronizar">Conectar</button></div>';
+  } else if (Sync.estado.ativo) {
     if (Sync.estado.situacao === 'entrar') avisos += '<div class="caixa-aviso linha"><span>Seu acesso expirou. O que você fizer fica salvo neste aparelho até entrar de novo.</span><span class="sp"></span><button class="btn" data-acao="entrar">Entrar de novo</button></div>';
   } else if (!window.showDirectoryPicker) avisos += '<div class="caixa-aviso">Neste aparelho o histórico fica só no navegador. Use <b>Exportar</b> e <b>Importar histórico</b>, na tela Histórico, para levar de um aparelho a outro.</div>';
-  else if (e.arquivo === 'desconectado') avisos += `<div class="caixa-aviso linha"><span>Na 1ª vez, escolha a pasta <b>C:\\PMESP\\App de questões\\dados</b> para salvar o historico.json. Sem isso, o histórico fica só no navegador.</span><span class="sp"></span><button class="btn" data-acao="conectar">Escolher pasta</button></div>`;
-  if (!Sync.estado.nuvem && e.arquivo === 'permissao') avisos += `<div class="caixa-aviso linha"><span>O Chrome precisa da sua permissão para gravar na pasta dados.</span><span class="sp"></span><button class="btn" data-acao="conectar">Permitir</button></div>`;
+  else if (e.arquivo === 'desconectado' && !Sync.estado.github) avisos += `<div class="caixa-aviso linha"><span>Na 1ª vez, escolha a pasta <b>C:\\PMESP\\App de questões\\dados</b> para salvar o historico.json. Sem isso, o histórico fica só no navegador.</span><span class="sp"></span><button class="btn" data-acao="conectar">Escolher pasta</button></div>`;
+  if (!Sync.estado.nuvem && !Sync.estado.github && e.arquivo === 'permissao') avisos += `<div class="caixa-aviso linha"><span>O Chrome precisa da sua permissão para gravar na pasta dados.</span><span class="sp"></span><button class="btn" data-acao="conectar">Permitir</button></div>`;
   if (e.aviso) avisos += `<div class="caixa-aviso linha"><span>${esc(e.aviso)}</span><span class="sp"></span>${e.arquivo === 'divergente' ? '<button class="btn pri" data-acao="juntar">Juntar os dois (recomendado)</button><button class="btn" data-acao="usar-arquivo">Ficar só com o arquivo</button>' : ''}${['erro', 'corrompido'].includes(e.arquivo) ? '<button class="btn" data-acao="conectar">Escolher a pasta de novo</button>' : ''}</div>`;
   if (e.avisoVistos) avisos += `<div class="caixa-aviso">${esc(e.avisoVistos)}</div>`;
   return `<header class="topo"><b class="marca">Questões PMESP</b>${[['inicio', 'Início'], ['simulado', 'Simulado'], ['estatistica', 'Estatística'], ['historico', 'Histórico'], ['erros', 'Meus erros']].map(([r, t]) => `<button class="nav ${ativo === r ? 'on' : ''}" data-acao="rota" data-v="${r}">${t}</button>`).join('')}
-${listaDiscs(discAtiva)}<span class="sp"></span><span class="mut so-pc">Prova em 28/02/2027 · faltam ${dias} dias</span>${seletorTema()}${botaoSync()}${window.showDirectoryPicker && !Sync.estado.nuvem ? `<button class="sync ${sync[0]}" data-acao="conectar">${sync[1]}</button>` : ''}</header>${avisos ? `<div class="avisos">${avisos}</div>` : ''}`;
+${listaDiscs(discAtiva)}<span class="sp"></span><span class="mut so-pc">Prova em 28/02/2027 · faltam ${dias} dias</span>${seletorTema()}${botaoSync()}${window.showDirectoryPicker && !Sync.estado.nuvem && !Sync.estado.github ? `<button class="sync ${sync[0]}" data-acao="conectar">${sync[1]}</button>` : ''}</header>${avisos ? `<div class="avisos">${avisos}</div>` : ''}`;
 }
 
 const pilha = [];             // páginas por onde passou, para o "Voltar"
@@ -13408,7 +13475,13 @@ const ACOES = {
       { rotulo: 'Continuar a sessão', acao: () => {} }, { rotulo: 'Finalizar e abrir', classe: 'pri', acao: () => encerrar({ nome: 'disciplina', disc: d.v }) }]);
   },
   conectar: () => A.conectar(),
-  sincronizar: () => { Sync.agora(); desenhar(); },
+  sincronizar: () => {
+    if (!Sync.estado.github || !['semchave', 'chaveruim'].includes(Sync.estado.situacao)) { Sync.agora(); desenhar(); return; }
+    modal('Conectar este aparelho', '<p>Cole a chave do GitHub. Ela fica guardada só neste navegador.</p><input id="chave" type="password" autocomplete="off" style="width:100%;min-height:40px;font:inherit;padding:6px 10px">',
+      [{ rotulo: 'Cancelar', acao: () => {} }, { rotulo: 'Conectar', classe: 'pri', acao: () => { Sync.conectar(campoChave.value); desenhar(); } }]);
+    const campoChave = document.querySelector('#chave');
+    campoChave.focus();
+  },
   entrar: () => location.reload(),
   juntar: () => A.resolver('juntar'),
   'usar-arquivo': () => modal('Ficar só com o arquivo?', '<p>A cópia do navegador será substituída pelo conteúdo do historico.json.</p>', [{ rotulo: 'Voltar', acao: () => {} }, { rotulo: 'Substituir', classe: 'pri', acao: () => A.resolver('arquivo') }]),
