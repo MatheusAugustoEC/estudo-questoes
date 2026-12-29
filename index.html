@@ -399,6 +399,30 @@ button.marca{text-align:left;font-weight:700}
 .rosca{display:flex;gap:20px;align-items:center;flex-wrap:wrap}.rosca b{margin-left:10px}
 .rosca-n{font-size:26px;font-weight:700;fill:var(--texto)}
 
+/* cartões da estatística e resumo do início */
+.painel{border:1px solid var(--linha);border-radius:6px;padding:16px 18px;min-width:0}
+.painel h2{margin:2px 0 10px}.painel svg{display:block;max-width:100%}
+.olho{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mudo)}
+.conclusao{margin:12px 0 0;border-left:3px solid var(--mudo);background:var(--lado);padding:8px 12px;font-size:15px}
+.estat>.duas{gap:22px;align-items:stretch}
+.heroi{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 28px}
+.heroi .faisca{flex:1 1 220px;height:90px}
+.grandao{font-size:52px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}.grandao span{font-size:26px;color:var(--mudo)}
+.faisca{width:100%;height:34px}
+.seta{font-size:13px;font-weight:700;white-space:nowrap;color:var(--mudo);margin-left:4px}
+.seta.sobe{color:var(--bom)}.seta.desce{color:var(--perigo)}
+.azulejo .seta{display:block;margin:6px 0 0;color:inherit}
+.minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.mini{display:flex;flex-direction:column;gap:4px;text-align:left;border:1px solid var(--linha);border-radius:4px;padding:10px 12px;min-width:0}
+.mini b i{display:inline-block;width:11px;height:11px;margin-right:6px}
+.mini-n{display:flex;align-items:baseline;gap:6px}.mini-n strong{font-size:24px}
+.toque-dia,.bolha{cursor:pointer}
+.alternar{margin-bottom:8px}.alternar .chip{min-height:40px}
+.do-dia{margin-top:12px}
+.geral{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.barra-geral{height:11px;background:var(--vazio);margin:6px 0}.barra-geral i{display:block;height:100%;background:var(--c-inf)}
+.estat .chip{min-height:36px}
+
 /* ---------- decoreba (feita para o toque) ---------- */
 .decoreba{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .decoreba .btn{min-height:48px;min-width:48px}
@@ -35802,12 +35826,10 @@ const Est = (() => {
   const POUCOS = 5;
   const PALETA = ['#2F7FC1', '#C9671C', '#1E8F5E', '#B0448C', '#8A7A0E', '#6C5CC4', '#C0433A', '#168A96', '#7B8B2A', '#9A5B33', '#4C6A92', '#8E6C8A'];
   const faixa = pct => pct >= 70 ? 'var(--bom)' : pct >= 50 ? 'var(--atencao)' : 'var(--perigo)';
-  const chave = r => r.disciplina + '|' + r.assunto;
   const ddmm = d => d.slice(8) + '/' + d.slice(5, 7);
   const vezes = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
   const curto = d => N.disc(d).curto;
   const vazio = t => `<p class="mut">${t}</p>`;
-  const bloco = (titulo, frase, corpo, classe = '') => `<section class="parte est ${classe}"><h2>${titulo}</h2>${frase ? `<p class="frase">${frase}</p>` : ''}${corpo}</section>`;
 
   /* Dias seguidos com pelo menos uma resposta ou decoreba, contando até hoje (ou até ontem, se hoje ainda não começou). */
   function sequencia(datas) {
@@ -35818,128 +35840,171 @@ const Est = (() => {
     return n;
   }
 
-  /* Um grupo por disciplina (Geral) ou por assunto (dentro da disciplina). */
-  function grupos(resp, disc) {
-    return [...N.agrupar(resp, r => disc ? r.assunto : r.disciplina)].map(([k, l], i) => ({
-      k, nome: disc ? k : curto(k), cor: disc ? PALETA[i % PALETA.length] : N.disc(k).cor, lista: l, ...N.resumo(l),
-    }));
-  }
-  const assuntos = resp => [...N.agrupar(resp, chave)].map(([k, l]) => ({ k, disc: l[0].disciplina, assunto: l[0].assunto, ...N.resumo(l) }));
-
   const linhaBarra = (nome, valor, largura, cor, extra = '', marca = null) =>
     `<div class="eb"><div class="eb-n">${esc(nome)} ${extra}</div><div class="eb-v">${valor}</div><div class="eb-b"><i style="width:${largura}%;background:${cor}"></i>${marca === null ? '' : `<u style="left:${marca}%"></u>`}</div></div>`;
 
-  function bolhas(lista, disc) {
-    if (!lista.length) return vazio('Sem respostas neste filtro.');
-    const W = estreita() ? 340 : 900, H = estreita() ? 360 : 380, esq = 36, base = H - 30, topoY = 26;
-    const colunas = disc ? [disc] : nomesDisc().filter(n => lista.some(x => x.disc === n));
-    const lc = (W - esq) / colunas.length, maior = Math.max(...lista.map(x => x.n));
-    const rMax = estreita() ? 20 : 30, rMin = 7;
-    const y = p => base - p / 100 * (base - topoY);
-    const postas = [];
-    const ordem = lista.slice().sort((a, b) => b.n - a.n || a.pct - b.pct);
-    for (const b of ordem) {
-      const i = colunas.indexOf(b.disc), meio = esq + lc * (i + .5), r = rMin + (rMax - rMin) * Math.sqrt(b.n / maior);
-      const cy = y(b.pct);
-      const livre = x => postas.every(o => Math.hypot(o.x - x, o.y - cy) > o.r + r + 1);
-      /* Afasta para o lado até não encobrir outra bolha; a altura (acerto) não muda. */
-      const limE = disc ? esq + r : esq + lc * i + r * .4, limD = disc ? W - r : esq + lc * (i + 1) - r * .4;
-      let x = meio;
-      for (let k = 1; k < 80 && !livre(x); k++) {
-        const t = meio + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (disc ? rMax : 7);
-        if (t >= limE && t <= limD) x = t;
-      }
-      postas.push({ ...b, x, y: cy, r });
-    }
-    let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Mapa de bolhas por assunto">`;
-    for (const g of [0, 25, 50, 75, 100]) s += `<line x1="${esq}" x2="${W}" y1="${y(g)}" y2="${y(g)}" style="stroke:var(--grade)" ${g === 50 ? 'stroke-dasharray="6 4"' : ''}/><text x="0" y="${y(g) + 4}" class="eixo">${g}%</text>`;
-    if (!disc) colunas.forEach((c, i) => s += `<text x="${esq + lc * (i + .5)}" y="${H - 6}" text-anchor="middle" class="eixo" style="fill:${N.disc(c).cor};font-weight:700">${esc(estreita() ? curto(c).slice(0, 5) : curto(c))}</text>`);
-    for (const b of postas.sort((a, c) => c.r - a.r)) {
-      const sel = escolha.bolha === b.k, pouco = b.n < POUCOS;
-      s += `<g class="bolha" data-acao="est-bolha" data-k="${esc(b.k)}" tabindex="0" role="button" aria-label="${esc(b.assunto)}: ${b.pct}% em ${b.n}"><circle cx="${b.x}" cy="${b.y}" r="${b.r}" style="fill:${faixa(b.pct)};fill-opacity:${pouco ? .18 : .72};stroke:${sel ? 'var(--texto)' : faixa(b.pct)};stroke-width:${sel ? 4 : 1.5}" ${pouco && !sel ? 'stroke-dasharray="4 3"' : ''}/><title>${esc(b.assunto)}: ${b.pct}% em ${b.n}</title></g>`;
-    }
-    s += '</svg>';
-    const b = lista.find(x => x.k === escolha.bolha);
-    const info = b ? `<div class="destaque bolha-info"><h3>${esc(b.assunto)}</h3><div class="mut">${esc(curto(b.disc))}${b.n < POUCOS ? ' · poucos dados' : ''}</div>
-      <p><b>${b.pct}%</b> de acerto · ${vezes(b.n, 'resposta', 'respostas')} · ${b.n - b.acerto} erro(s) · tempo médio ${mmss(b.media)}</p>
-      <button class="btn pri" data-acao="treinar" data-disc="${esc(b.disc)}" data-assunto-tema="${esc(b.assunto)}">Treinar este assunto</button></div>` : vazio('Toque numa bolha para ver os números e treinar.');
-    return s + `<div class="linha mut legenda"><span>Tamanho = quantidade · altura = acerto</span><span style="color:var(--bom)">● 70% ou mais</span><span style="color:var(--atencao)">● 50 a 69%</span><span style="color:var(--perigo)">● abaixo de 50%</span><span>◌ menos de ${POUCOS}</span></div>` + info;
+  /* ---------- variação: as últimas respostas contra as anteriores ---------- */
+  function variacao(resp) {
+    const l = resp.filter(r => !r.branco).sort((a, b) => a.data.localeCompare(b.data)), k = Math.min(30, Math.floor(l.length / 2));
+    if (k < POUCOS) return null;
+    return { d: N.resumo(l.slice(-k)).pct - N.resumo(l.slice(-2 * k, -k)).pct, k };
+  }
+  function seta(resp, neutra = false) {
+    const v = variacao(resp);
+    if (!v) return `<span class="seta" title="Faltam respostas para comparar">• sem base</span>`;
+    const [cls, sinal, txt] = v.d >= 3 ? ['sobe', '▲', `+${v.d} pts`] : v.d <= -3 ? ['desce', '▼', `${v.d} pts`] : ['', '►', 'estável'];
+    return `<span class="seta ${neutra ? '' : cls}" title="Acerto das últimas ${v.k} respostas contra as ${v.k} anteriores">${sinal} ${txt}</span>`;
   }
 
-  function forteFraco(lista) {
-    const cheios = lista.filter(x => x.n >= POUCOS), ralos = lista.filter(x => x.n < POUCOS);
-    const melhor = (a, b) => b.pct - a.pct || b.n - a.n;
-    const fortes = [...cheios.slice().sort(melhor), ...ralos.slice().sort(melhor)].slice(0, Math.min(3, Math.ceil(lista.length / 2)));
-    const resto = x => !fortes.includes(x);
-    const fracos = [...cheios.filter(resto).sort((a, b) => melhor(b, a)), ...ralos.filter(resto).sort((a, b) => a.pct - b.pct || b.n - a.n)].filter(x => x.pct < 100).slice(0, 3);
-    const item = x => linhaBarra(x.assunto, `<b>${x.pct}%</b>`, x.pct, faixa(x.pct), `<span class="mut">${curto(x.disc)} · ${x.n}${x.n < POUCOS ? ' · <b>poucos dados</b>' : ''}</span>`);
-    const outros = ralos.filter(x => !fortes.includes(x) && !fracos.includes(x));
-    return `<div class="duas"><div><h3 class="boa">Mais fortes</h3>${fortes.map(item).join('')}</div><div><h3 class="ruim">Mais fracos</h3>${fracos.map(item).join('') || vazio('Nenhum abaixo de 100%.')}</div></div>
-      ${outros.length ? `<details class="materia" id="est-poucos"><summary><b>Outros com poucos dados</b><span class="sp"></span><span class="mut">${outros.length}</span></summary>${outros.map(item).join('')}</details>` : ''}`;
-  }
-
-  /* Períodos do eixo: dias quando o intervalo é curto, semanas quando passa de 31 dias. */
-  function baldes(resp, dias) {
+  /* ---------- períodos do eixo ---------- */
+  const segunda = d => N.somaDias(d + 'T12:00', -((new Date(d + 'T12:00').getDay() + 6) % 7));
+  function baldes(resp, dias, semanal) {
     const hoje = N.dia(Date.now());
-    const primeiro = resp.reduce((m, r) => N.dia(r.data) < m ? N.dia(r.data) : m, hoje);
-    let inicio = dias ? N.somaDias(Date.now(), 1 - dias) : primeiro;
-    if (!dias && inicio > N.somaDias(Date.now(), -6)) inicio = N.somaDias(Date.now(), -6);
+    let inicio = dias ? N.somaDias(Date.now(), 1 - dias) : resp.reduce((m, r) => N.dia(r.data) < m ? N.dia(r.data) : m, hoje);
+    if (inicio > N.somaDias(Date.now(), -6)) inicio = N.somaDias(Date.now(), -6);
     const todos = [];
     for (let d = inicio; d <= hoje; d = N.somaDias(d + 'T12:00', 1)) todos.push(d);
-    const semanal = todos.length > 14;
-    const seg = d => N.somaDias(d + 'T12:00', -((new Date(d + 'T12:00').getDay() + 6) % 7));
-    const de = d => semanal ? seg(d) : d;
-    return { semanal, chaves: [...new Set(todos.map(de))], de: r => de(N.dia(r.data)) };
+    const de = d => semanal ? segunda(d) : d;
+    return { semanal, chaves: [...new Set(todos.map(de))].slice(-60), de: r => de(N.dia(r.data)) };
   }
-
   const eixoX = (chaves, x, H) => {
-    const passo = Math.ceil(chaves.length / (estreita() ? 5 : 12));
-    return chaves.map((c, i) => i % passo === 0 ? `<text x="${x(i)}" y="${H - 4}" text-anchor="middle" class="eixo">${ddmm(c)}</text>` : '').join('');
+    const passo = Math.ceil(chaves.length / Math.floor(largura() / 70));
+    return chaves.map((c, i) => (chaves.length - 1 - i) % passo === 0 ? `<text x="${x(i)}" y="${H - 4}" text-anchor="middle" class="eixo">${ddmm(c)}</text>` : '').join('');
   };
+  /* Largura do desenho perto da largura real na tela, para a letra não encolher no tablet. */
+  const largura = () => estreita() ? 340 : Math.max(440, Math.min(900, window.innerWidth - 300));
+  const teto = v => { const m = Math.max(...v, 4), p = 10 ** Math.floor(Math.log10(m)); return [1, 2, 4, 5, 8, 10].map(f => f * p).find(x => x >= m); };
 
-  function linhas(series, chaves, meta = null, unicos = false) {
-    const W = estreita() ? 340 : 900, H = 250, esq = 36, base = H - 24, topoY = 14;
-    const x = i => chaves.length === 1 ? (W + esq) / 2 : esq + 14 + i * (W - esq - 28) / (chaves.length - 1);
-    const y = p => base - p / 100 * (base - topoY);
+  /* Linha com área, no eixo do tempo. series[0] é a principal (preenchida). */
+  function grafico(series, chaves, { max, sufixo = '', meta = null, escolhido = null, clicavel = false }) {
+    const W = largura(), H = 250, esq = 36, dir = 12, base = H - 24, topoY = 22;
+    const passo = (W - esq - dir) / Math.max(1, chaves.length);
+    const x = i => esq + passo * (i + .5), y = v => base - v / max * (base - topoY);
     let s = `<svg viewBox="0 0 ${W} ${H}" width="100%">`;
-    for (const g of [0, 25, 50, 75, 100]) s += `<line x1="${esq}" x2="${W}" y1="${y(g)}" y2="${y(g)}" style="stroke:var(--grade)"/><text x="0" y="${y(g) + 4}" class="eixo">${g}%</text>`;
-    if (meta !== null) s += `<line x1="${esq}" x2="${W}" y1="${y(meta)}" y2="${y(meta)}" style="stroke:var(--perigo);stroke-width:2" stroke-dasharray="8 5"/><text x="${W}" y="${y(meta) - 6}" text-anchor="end" class="eixo" style="fill:var(--perigo)">meta ${meta}%</text>`;
-    for (const se of series) {
+    for (const g of [0, .25, .5, .75, 1]) s += `<line x1="${esq}" x2="${W}" y1="${y(g * max)}" y2="${y(g * max)}" style="stroke:var(--grade)"/><text x="0" y="${y(g * max) + 4}" class="eixo">${Math.round(g * max)}${sufixo}</text>`;
+    if (meta !== null) s += `<line x1="${esq}" x2="${W}" y1="${y(meta)}" y2="${y(meta)}" style="stroke:var(--perigo);stroke-width:1.5" stroke-dasharray="7 5"/><text x="${esq + 4}" y="${y(meta) + 15}" class="eixo" style="fill:var(--perigo)">mínimo ${meta}%</text>`;
+    const sel = chaves.indexOf(escolhido);
+    if (sel >= 0) s += `<rect x="${x(sel) - passo / 2}" y="${topoY - 14}" width="${passo}" height="${base - topoY + 14}" style="fill:var(--vazio)"/>`;
+    series.forEach((se, n) => {
       const fraca = escolha.serie && escolha.serie !== se.k;
-      const p = chaves.map((c, i) => se.pontos.get(c) ? { i, ...se.pontos.get(c) } : null).filter(Boolean);
-      s += `<g opacity="${fraca ? .12 : 1}"><polyline fill="none" style="stroke:${se.cor}" stroke-width="2.5" points="${p.map(a => x(a.i) + ',' + y(a.v)).join(' ')}"/>`;
-      for (const a of p) s += `<circle cx="${x(a.i)}" cy="${y(a.v)}" r="4.5" style="fill:${se.cor}"><title>${esc(se.nome)} · ${ddmm(chaves[a.i])}: ${a.v}% (${a.n})</title></circle>`
-        + (unicos || (escolha.serie === se.k && p.length <= 12) ? `<text x="${x(a.i)}" y="${y(a.v) - 9}" text-anchor="middle" class="valor">${a.v}%</text>` : '');
+      const p = chaves.map((c, i) => se.v.get(c) === undefined ? null : [x(i), y(se.v.get(c)), se.v.get(c), i]).filter(Boolean);
+      if (!p.length) return;
+      const pontos = p.map(a => a[0] + ',' + a[1]).join(' ');
+      s += `<g opacity="${fraca ? .12 : 1}">`;
+      if (n === 0 && !escolha.serie) s += `<polygon points="${p[0][0]},${base} ${pontos} ${p[p.length - 1][0]},${base}" style="fill:${se.cor};fill-opacity:.12"/>`;
+      s += `<polyline fill="none" style="stroke:${se.cor}" stroke-width="${n === 0 || escolha.serie === se.k ? 3 : 1.5}" points="${pontos}"/>`;
+      const rotulos = escolha.serie ? se.k === escolha.serie : n === 0;
+      if (n === 0 || escolha.serie === se.k) for (const [px, py, v, i] of p) {
+        s += `<circle cx="${px}" cy="${py}" r="${n === 0 ? 4 : 3}" style="fill:${se.cor}"><title>${esc(se.nome)} · ${ddmm(chaves[i])}: ${v}${sufixo}</title></circle>`;
+        if (rotulos && v && (chaves.length <= 16 || i === sel || v === Math.max(...p.map(a => a[2])))) s += `<text x="${px}" y="${py - 9}" text-anchor="middle" class="valor">${v}${sufixo}</text>`;
+      }
       s += '</g>';
-    }
+    });
+    if (clicavel) chaves.forEach((c, i) => s += `<rect class="toque-dia" data-acao="est-dia" data-v="${c}" x="${x(i) - passo / 2}" y="0" width="${passo}" height="${H}" fill="transparent"><title>${ddmm(c)}</title></rect>`);
     return s + eixoX(chaves, x, H) + '</svg>';
   }
 
-  function linhaDoTempo(resp, disc, dias) {
-    const b = baldes(resp, dias);
-    const series = grupos(resp, disc).map(g => ({
-      k: g.k, nome: g.nome, cor: g.cor, n: g.n,
-      /* ponto com menos de POUCOS respostas fica de fora: 1 questão vira 0% ou 100% e só faz zigue-zague */
-      pontos: new Map([...N.agrupar(g.lista, b.de)].filter(([, l]) => l.length >= POUCOS).map(([c, l]) => { const z = N.resumo(l); return [c, { v: z.pct, n: z.n }]; })),
-    })).filter(s => s.pontos.size).sort((a, c) => c.n - a.n);
-    if (escolha.serie && !series.some(s => s.k === escolha.serie)) escolha.serie = null;
-    const chips = `<div class="chips">${series.map(s => `<button class="chip ${escolha.serie === s.k ? 'on' : ''}" data-acao="est-serie" data-k="${esc(s.k)}"><i style="background:${s.cor}"></i>${esc(s.nome)}</button>`).join('')}</div>`;
-    return { corpo: series.length ? linhas(series, b.chaves) + chips : '', semanal: b.semanal, series };
+  /* Miniatura sem eixo, para os cartões. */
+  function faisca(valores, cor) {
+    if (valores.length < 2) return '<svg class="faisca" viewBox="0 0 120 34"></svg>';
+    const min = Math.max(0, Math.min(...valores) - 8), max = Math.min(100, Math.max(...valores) + 8);
+    const x = i => 3 + i * 114 / (valores.length - 1), y = v => 31 - (v - min) / Math.max(20, max - min) * 28;
+    const p = valores.map((v, i) => x(i) + ',' + y(v)).join(' ');
+    return `<svg class="faisca" viewBox="0 0 120 34" preserveAspectRatio="none" aria-hidden="true"><polygon points="3,34 ${p} 117,34" style="fill:${cor};fill-opacity:.14"/><polyline fill="none" style="stroke:${cor}" stroke-width="2" vector-effect="non-scaling-stroke" points="${p}"/></svg>`;
+  }
+  const semanas = resp => [...N.agrupar(resp, r => segunda(N.dia(r.data)))].sort((a, b) => a[0].localeCompare(b[0])).filter(([, l]) => l.length >= POUCOS).map(([, l]) => N.resumo(l).pct).slice(-10);
+
+  const cartaoG = (olho, pergunta, corpo, conclusao = '', classe = '') =>
+    `<section class="painel ${classe}"><div class="olho">${olho}</div><h2>${pergunta}</h2>${corpo}${conclusao ? `<p class="conclusao">${conclusao}</p>` : ''}</section>`;
+  const chips = series => `<div class="chips">${series.map(s => `<button class="chip ${escolha.serie === s.k ? 'on' : ''}" data-acao="est-serie" data-k="${esc(s.k)}"><i style="background:${s.cor}"></i>${esc(s.nome)}</button>`).join('')}</div>`;
+  const conta = l => l.filter(r => !r.branco).length;
+  const plural = disc => disc ? 'assuntos' : 'disciplinas';
+
+  /* Um grupo por disciplina (Geral) ou por assunto (dentro da disciplina). Nunca os dois juntos. */
+  function grupos(resp, disc) {
+    return [...N.agrupar(resp, r => disc ? r.assunto : r.disciplina)].map(([k, l]) => ({ k, nome: disc ? k : curto(k), lista: l, ...N.resumo(l) }))
+      .sort((a, b) => b.n - a.n).map((g, i) => ({ ...g, cor: disc ? PALETA[i % PALETA.length] : N.disc(g.k).cor }));
   }
 
-  function volume(resp, dias) {
-    const b = baldes(resp, dias), conta = N.agrupar(resp, b.de);
-    const v = b.chaves.map(c => (conta.get(c) || []).length), teto = Math.max(...v, 1);
-    const W = estreita() ? 340 : 900, H = 180, esq = 4, base = H - 24, passo = (W - esq) / v.length;
-    let s = `<svg viewBox="0 0 ${W} ${H}" width="100%">`;
-    v.forEach((n, i) => {
-      const alt = n / teto * (base - 20), larg = Math.min(40, passo * .75), x = esq + i * passo + (passo - larg) / 2;
-      s += `<rect x="${x}" y="${base - (n ? alt : 2)}" width="${larg}" height="${n ? alt : 2}" rx="2" style="fill:${n ? 'var(--c-inf)' : 'var(--vazio)'}"><title>${ddmm(b.chaves[i])}: ${n}</title></rect>`;
-      if (n && (v.length <= 16 || n === teto)) s += `<text x="${x + larg / 2}" y="${base - alt - 5}" text-anchor="middle" class="valor">${n}</text>`;
+  /* ---------- quanto fez por dia ---------- */
+  function porDia(resp, g, disc, dias) {
+    const semanal = escolha.gran === 'semana', b = baldes(resp, !semanal && !dias ? 30 : dias, semanal), por = l => new Map([...N.agrupar(l.filter(r => !r.branco), b.de)].map(([c, x]) => [c, x.length]));
+    const zeros = m => new Map(b.chaves.map(c => [c, m.get(c) || 0]));
+    const total = { k: 'total', nome: 'Total', cor: 'var(--texto)', v: zeros(por(resp)) };
+    const series = [total, ...g.map(x => ({ k: x.k, nome: x.nome, cor: x.cor, v: zeros(por(x.lista)) }))];
+    const vals = [...total.v.values()], ativos = vals.filter(Boolean).length, soma = vals.reduce((s, v) => s + v, 0);
+    const ultimo = [...b.chaves].reverse().find(c => total.v.get(c)) || b.chaves[b.chaves.length - 1];
+    const dia = b.chaves.includes(escolha.dia) ? escolha.dia : ultimo;
+    const doDia = resp.filter(r => b.de(r) === dia);
+    const itens = grupos(doDia, disc).filter(x => conta(x.lista));
+    const maior = Math.max(...itens.map(x => conta(x.lista)), 1);
+    const cor = k => (series.find(s => s.k === k) || total).cor;
+    const detalhe = `<div class="do-dia"><h3>${b.semanal ? 'Semana de ' : ''}${ddmm(dia)} · ${vezes(conta(doDia), 'questão', 'questões')}</h3>${itens.map(x => linhaBarra(x.nome, `<b>${conta(x.lista)}</b> <span class="mut">· ${x.pct}%</span>`, conta(x.lista) / maior * 100, cor(x.k))).join('') || vazio('Nada feito neste período.')}</div>`;
+    const alternar = `<div class="linha alternar">${[['dia', 'Por dia'], ['semana', 'Por semana']].map(([v, t]) => `<button class="chip ${(escolha.gran || 'dia') === v ? 'on' : ''}" data-acao="est-gran" data-v="${v}">${t}</button>`).join('')}</div>`;
+    const per = b.semanal ? 'semana' : 'dia';
+    return cartaoG('Ritmo de estudo', `Quantas questões você fez por ${per}?`,
+      alternar + grafico(series, b.chaves, { max: teto(vals), escolhido: dia, clicavel: true }) + chips(series) + detalhe,
+      `Média de <b>${ativos ? Math.round(soma / ativos) : 0}</b> questões por ${per} estudad${b.semanal ? 'a' : 'o'}; você estudou em ${ativos} de ${b.chaves.length}. Toque em um ponto do gráfico para abrir o ${per}.${!b.semanal && !dias ? ' Por dia mostra os últimos 30; por semana, tudo.' : ''}`);
+  }
+
+  /* ---------- acerto no tempo ---------- */
+  function acertoNoTempo(resp, disc, dias) {
+    const b = baldes(resp, dias, true);
+    const v = new Map([...N.agrupar(resp, b.de)].filter(([, l]) => l.length >= POUCOS).map(([c, l]) => [c, N.resumo(l).pct]));
+    const l = b.chaves.filter(c => v.has(c));
+    const serie = { k: null, nome: 'Acerto', cor: 'var(--c-inf)', v };
+    const frase = l.length < 2 ? `A linha aparece com 2 semanas de ${POUCOS} ou mais questões.` : `Foi de <b>${v.get(l[0])}%</b> (semana de ${ddmm(l[0])}) para <b>${v.get(l[l.length - 1])}%</b> (semana de ${ddmm(l[l.length - 1])}).`;
+    const guardada = escolha.serie; escolha.serie = null;
+    const svg = grafico([serie], b.chaves, { max: 100, sufixo: '%', meta: 50 });
+    escolha.serie = guardada;
+    return cartaoG('Aproveitamento por semana', `${disc ? esc(curto(disc)) + ': o' : 'O'} seu acerto está subindo?`, svg, frase);
+  }
+
+  /* Um quadrinho por disciplina (ou assunto), cada um com a sua linha: compara sem embolar. */
+  function miniaturas(g, disc) {
+    const itens = g.map(x => `<${disc ? 'div' : `button data-acao="est-disc" data-v="${esc(x.k)}"`} class="mini"><b><i style="background:${x.cor}"></i>${esc(x.nome)}</b>
+      <span class="mini-n"><strong>${x.pct}%</strong>${seta(x.lista)}</span>${faisca(semanas(x.lista), x.cor)}<small class="mut">${vezes(conta(x.lista), 'questão', 'questões')}${x.n < POUCOS ? ' · poucos dados' : ''}</small></${disc ? 'div' : 'button'}>`).join('');
+    return cartaoG('Evolução', `Como anda cada ${disc ? 'assunto' : 'disciplina'}?`, `<div class="minis">${itens}</div>`,
+      `A seta compara o acerto das suas últimas respostas com o das anteriores; a linha mostra semana a semana.${disc ? '' : ' Toque numa disciplina para ver os assuntos dela.'}`);
+  }
+
+  /* ---------- bolhas: uma por disciplina (ou por assunto); área proporcional à quantidade ---------- */
+  function bolhas(g, disc) {
+    const l = g.slice().sort((a, b) => b.n - a.n), W = largura(), H = 330, esq = 36, base = H - 34, topoY = 58;
+    const passo = (W - esq) / l.length, rMax = Math.max(9, Math.min(52, passo * .48)), apertado = passo < 82, maior = Math.max(...l.map(x => x.n));
+    const y = p => base - p / 100 * (base - topoY);
+    let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Acerto e quantidade por ${disc ? 'assunto' : 'disciplina'}">`;
+    for (const v of [0, 25, 50, 75, 100]) s += `<line x1="${esq}" x2="${W}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--grade)" ${v === 50 ? 'stroke-dasharray="7 5"' : ''}/><text x="0" y="${y(v) + 4}" class="eixo">${v}%</text>`;
+    l.forEach((x, i) => {
+      const cx = esq + passo * (i + .5), r = Math.max(5, rMax * Math.sqrt(x.n / maior)), cy = y(x.pct), sel = escolha.bolha === x.k;
+      s += `<g class="bolha" data-acao="est-bolha" data-k="${esc(x.k)}" tabindex="0" role="button" aria-label="${esc(x.nome)}: ${x.pct}% em ${x.n}"><circle cx="${cx}" cy="${cy}" r="${r}" style="fill:${x.cor};fill-opacity:.6;stroke:${sel ? 'var(--texto)' : x.cor};stroke-width:${sel ? 4 : 1.5}"/><title>${esc(x.nome)}: ${x.pct}% em ${x.n}</title></g>`
+        + (disc ? '' : `<text x="${cx}" y="${cy - r - 6}" text-anchor="middle" class="valor">${x.pct}%${apertado ? '' : ' · ' + x.n}</text>`)
+        + `<text x="${cx}" y="${H - 8}" text-anchor="middle" class="eixo">${disc ? i + 1 : esc(apertado && x.nome.length > 6 ? x.nome.slice(0, passo < 55 ? 4 : 6) + '.' : x.nome)}</text>`;
     });
-    const x = i => esq + i * passo + passo / 2;
-    const ativos = v.filter(Boolean).length;
-    return { corpo: s + eixoX(b.chaves, x, H) + '</svg>', frase: `Você estudou em ${ativos} de ${v.length} ${b.semanal ? 'semanas' : 'dias'}; o máximo foi ${teto} questões.` };
+    s += '</svg>';
+    const legenda = disc ? `<div class="chips">${l.map((x, i) => `<button class="chip ${escolha.bolha === x.k ? 'on' : ''}" data-acao="est-bolha" data-k="${esc(x.k)}"><i style="background:${x.cor}"></i>${i + 1}. ${esc(x.nome)} · ${x.pct}% · ${x.n}</button>`).join('')}</div>` : '';
+    const b = l.find(x => x.k === escolha.bolha);
+    const info = b ? `<div class="destaque bolha-info"><h3>${esc(b.nome)}</h3><p><b>${b.pct}%</b> de acerto · ${vezes(b.n, 'resposta', 'respostas')} · ${b.n - b.acerto} erro(s) · tempo médio ${mmss(b.media)} ${seta(b.lista)}</p>
+      ${disc ? `<button class="btn pri" data-acao="treinar" data-disc="${esc(disc)}" data-assunto-tema="${esc(b.k)}">Treinar este assunto</button>` : `<button class="btn pri" data-acao="est-disc" data-v="${esc(b.k)}">Ver os assuntos</button>`}</div>` : '';
+    return cartaoG('Volume × acerto', `Onde está o volume de questões, e como é o acerto?`, s + legenda + info,
+      `Bolha maior = mais questões feitas; mais alta = mais acerto. Quem mais pesa: <b>${esc(l[0].nome)}</b> (${l[0].n}), com ${l[0].pct}%. Toque numa bolha.`);
+  }
+
+  function ranking(g, disc) {
+    const l = g.slice().sort((a, b) => (a.n < POUCOS) - (b.n < POUCOS) || b.pct - a.pct || b.n - a.n);
+    const barras = l.map(x => linhaBarra(x.nome, `<b>${x.pct}%</b> ${seta(x.lista)}`, x.pct, faixa(x.pct), `<span class="mut">${x.n}${x.n < POUCOS ? ' · poucos dados' : ''}</span>`, 50)).join('');
+    const cheios = l.filter(x => x.n >= POUCOS);
+    return cartaoG('Forte × fraco', `${disc ? 'Quais assuntos' : 'Quais disciplinas'} estão melhor e pior?`, barras,
+      cheios.length > 1 ? `Melhor: <b>${esc(cheios[0].nome)}</b> (${cheios[0].pct}%). Atacar primeiro: <b>${esc(cheios[cheios.length - 1].nome)}</b> (${cheios[cheios.length - 1].pct}%).` : '');
+  }
+
+  function tempoMedio(g, disc) {
+    const l = g.filter(x => x.media > 0).sort((a, b) => b.media - a.media);
+    if (!l.length) return cartaoG('Ritmo na prova', 'Quanto tempo cada questão leva?', vazio('Sem tempo registrado.'));
+    const max = Math.max(240, ...l.map(x => x.media)), lentos = l.filter(x => x.media > 180).length;
+    return cartaoG('Ritmo na prova', 'Quanto tempo cada questão leva?',
+      l.map(x => linhaBarra(x.nome, x.media > 180 ? `<b class="lento">${mmss(x.media)} ▲</b>` : mmss(x.media), x.media / max * 100, x.media > 180 ? 'var(--perigo)' : x.cor, '', 180 / max * 100)).join(''),
+      lentos ? `${lentos} ${lentos === 1 ? (disc ? 'assunto' : 'disciplina') : plural(disc)} acima de 3 min (o traço). O mais lento é ${esc(l[0].nome)}.` : `Tudo abaixo de 3 min (o traço). O mais demorado é ${esc(l[0].nome)}.`);
   }
 
   function rosca(erradas) {
@@ -35980,7 +36045,7 @@ const Est = (() => {
       .map(s => ({ d: N.dia(s.inicio), ...N.resumo(h.respostas.filter(x => x.sessao === s.id && (!disc || x.disciplina === disc))) })).filter(z => z.n);
     if (!notas.length) return { frase: 'Nenhum simulado PMESP entregue neste filtro.', corpo: '' };
     const chaves = notas.map((_, i) => i);
-    const W = estreita() ? 340 : 900, H = 230, esq = 36, base = H - 24, topoY = 16;
+    const W = largura(), H = 230, esq = 36, base = H - 24, topoY = 16;
     const x = i => notas.length === 1 ? (W + esq) / 2 : esq + 24 + i * (W - esq - 48) / (notas.length - 1);
     const y = p => base - p / 100 * (base - topoY);
     let s = `<svg viewBox="0 0 ${W} ${H}" width="100%">`;
@@ -36001,7 +36066,7 @@ const Est = (() => {
     const P = Jogos.painel(disc), it = P.itens, conta = e => it.filter(i => i.e === e).length;
     if (!it.length) return '';
     const vistos = it.filter(i => i.x).length;
-    if (!vistos) return bloco('Decoreba', 'Nenhuma rodada ainda. O desafio de hoje é o melhor começo.', '');
+    if (!vistos) return cartaoG('Decoreba', 'O que já está na memória?', '', 'Nenhuma rodada ainda. O desafio de hoje é o melhor começo.');
     const num = `<div class="grade4">${cartao('Itens vistos', `${vistos}/${it.length}`, 'termos, mapa, datas e figuras')}${cartao('Firmes', conta('firme'), '3 acertos seguidos ou mais')}${cartao('Revisão vencida', conta('revisar'), 'voltam no próximo jogo')}${cartao('Para firmar', conta('firmar'), 'errou da última vez')}</div>`;
     const porDisc = [...N.agrupar(it, i => i.p.disc)].map(([d, l]) => ({ d, n: l.length, f: l.filter(i => i.e === 'firme').length, v: l.filter(i => i.x).length, e: l.filter(i => i.e === 'firmar').length }))
       .sort((a, b) => a.f / a.n - b.f / b.n);
@@ -36010,54 +36075,41 @@ const Est = (() => {
     const piores = it.filter(i => i.x && i.x.erros).sort((a, b) => (a.e === 'firmar' ? 0 : 1) - (b.e === 'firmar' ? 0 : 1) || b.x.erros - a.x.erros).slice(0, 8);
     const lista = piores.length ? `<h3>O que você mais erra</h3>${piores.map(i => `<div class="ponto">${Jogos.rotulo(i.p)} <span class="mut">· ${vezes(i.x.erros, 'erro', 'erros')}${i.e === 'firmar' ? ' · errou da última vez' : ''}</span></div>`).join('')}` : '';
     const frase = `${P.primeira === null ? '' : `Acerto de primeira nos últimos 30 dias: ${P.primeira}% (${vezes(P.rodadas, 'rodada', 'rodadas')}). `}Cada acerto adia a revisão (1, 3, 7, 15, 30 dias); cada erro traz o item de volta no dia seguinte.`;
-    return bloco('Decoreba', frase, num + `<h3>Firmes por disciplina</h3>${barras}${lista}`);
+    return cartaoG('Decoreba', 'O que já está na memória?', num + `<h3>Firmes por disciplina</h3>${barras}${lista}`, frase);
   }
 
   function tela() {
     const h = A.estado.h, dias = escolha.periodo, disc = escolha.estDisc;
     const desde = dias ? N.somaDias(Date.now(), 1 - dias) : '';
-    const resp = h.respostas.filter(r => (!disc || r.disciplina === disc) && N.dia(r.data) >= desde);
+    const daDisc = h.respostas.filter(r => !disc || r.disciplina === disc), resp = daDisc.filter(r => N.dia(r.data) >= desde);
     const bt = (acao, v, marcado, t) => `<button class="btn ${marcado === v ? 'sel' : ''}" data-acao="${acao}" data-v="${esc(v)}">${esc(t)}</button>`;
     const discs = nomesDisc().filter(n => h.respostas.some(r => r.disciplina === n) || N.vistas(A.estado.vistos).some(q => q.disc === n));
     const cabeca = `<div class="linha"><h1>Estatística</h1><span class="sp"></span><button class="btn" data-acao="exportar">Exportar resultados (JSON + CSV)</button><button class="btn" data-acao="importar">Importar histórico</button></div>
       <div class="filtros"><div class="linha">${bt('est-disc', '', disc, 'Geral')}${discs.map(n => bt('est-disc', n, disc, curto(n))).join('')}</div>
       <div class="linha">${[[0, 'Tudo'], [30, '30 dias'], [7, '7 dias']].map(([v, t]) => bt('periodo', v, dias, t)).join('')}</div></div>`;
-    const datas = [...h.respostas.filter(r => !disc || r.disciplina === disc).map(r => r.data), ...(disc ? [] : (h.decoreba || []).map(x => x.data))];
-    const seq = sequencia(datas), r = N.resumo(resp), feitas = resp.filter(x => !x.branco).length;
-    const numeros = `<div class="grade4">${cartao('Questões feitas', feitas, r.branco ? `+ ${r.branco} em branco` : '')}${cartao('Acerto', resp.length ? r.pct + '%' : '—', `${r.acerto} de ${r.n}`)}${cartao('Tempo médio', r.media ? mmss(r.media) : '—', 'referência 3:00' + (r.media > 180 ? ' · acima ▲' : ''))}${cartao('Dias seguidos', seq, 'estudando')}</div>`;
-    const moldura = corpo => topo('estatistica') + `<main class="estat">${cabeca}${numeros}${corpo}</main>`;
+    const moldura = corpo => topo('estatistica') + `<main class="estat">${cabeca}${corpo}</main>`;
     if (!resp.length) return moldura('<div class="parte">' + vazio('Sem respostas neste filtro. Faça algumas questões e os gráficos aparecem aqui.') + '</div>' + decoreba(disc));
 
-    const porAss = assuntos(resp), g = grupos(resp, disc);
-    const cheios = porAss.filter(x => x.n >= POUCOS), base = cheios.length ? cheios : porAss;
-    const pior = base.slice().sort((a, b) => a.pct - b.pct || b.n - a.n)[0], melhor = base.slice().sort((a, b) => b.pct - a.pct || b.n - a.n)[0];
-    const semResposta = N.vistas(A.estado.vistos).filter(q => !disc || q.disc === disc);
-    const nunca = new Set(semResposta.map(q => q.disc + '|' + q.a).filter(k => !h.respostas.some(x => chave(x) === k))).size;
-    const piorF = `Seu pior assunto é ${esc(pior.assunto)}: ${pior.pct}% em ${vezes(pior.n, 'questão', 'questões')}${pior.n < POUCOS ? ' (poucos dados)' : ''}.`;
+    const r = N.resumo(resp), hoje = N.dia(Date.now());
+    const liberadas = N.vistas(A.estado.vistos).filter(q => !disc || q.disc === disc), jaFez = new Set(daDisc.filter(x => !x.branco).map(x => x.qid));
+    const unicas = liberadas.filter(q => jaFez.has(q.id)).length;
+    const datas = [...daDisc.map(x => x.data), ...(disc ? [] : (h.decoreba || []).map(x => x.data))];
+    const heroi = `<section class="painel heroi"><div><div class="olho">Aproveitamento${disc ? ' em ' + esc(curto(disc)) : ''}${dias ? ` · últimos ${dias} dias` : ''}</div>
+        <div class="grandao">${r.pct}<span>%</span></div><p>${r.acerto} acertos em ${r.n} respostas ${seta(daDisc)}</p></div>${faisca(semanas(daDisc), r.pct >= 50 ? 'var(--bom)' : 'var(--perigo)')}</section>`;
+    const numeros = `<div class="grade4">${cartao('Feitas hoje', conta(daDisc.filter(x => N.dia(x.data) === hoje)), `${conta(resp)} no período`)}${cartao('Questões diferentes', `${unicas}/${liberadas.length}`, 'feitas / disponíveis')}${cartao('Tempo médio', r.media ? mmss(r.media) : '—', 'referência 3:00')}${cartao('Dias seguidos', sequencia(datas), 'estudando')}</div>`;
 
-    const ord = g.slice().sort((a, b) => a.pct - b.pct || b.n - a.n);
-    const barras = ord.map(x => linhaBarra(x.nome, `<b>${x.pct}%</b>`, x.pct, x.cor, `<span class="mut">${x.n}${x.n < POUCOS ? ' · poucos dados' : ''}</span>`, 50)).join('');
-    const comTempo = g.filter(x => x.media > 0).sort((a, b) => b.media - a.media), teto = Math.max(240, ...comTempo.map(x => x.media));
-    const tempos = comTempo.map(x => linhaBarra(x.nome, x.media > 180 ? `<b class="lento">${mmss(x.media)} ▲</b>` : mmss(x.media), x.media / teto * 100, x.media > 180 ? 'var(--perigo)' : x.cor, '', 180 / teto * 100)).join('');
-    const lentos = comTempo.filter(x => x.media > 180).length;
-    const tempoF = !comTempo.length ? '' : lentos ? `${lentos} ${disc ? 'assunto(s)' : 'disciplina(s)'} acima de 3 min; o mais lento é ${esc(comTempo[0].nome)} (${mmss(comTempo[0].media)}).` : `Todos abaixo de 3 min; o mais demorado é ${esc(comTempo[0].nome)} (${mmss(comTempo[0].media)}).`;
-
-    const tempoLinha = linhaDoTempo(resp, disc, dias), vol = volume(resp, dias);
-    const primeira = tempoLinha.series[0], ps = primeira ? [...primeira.pontos].sort((a, b) => a[0].localeCompare(b[0])) : [];
-    const per = tempoLinha.semanal ? 'semana' : 'dia';
-    const linhaF = (ps.length < 2 ? `A evolução aparece quando houver 2 ${per}s com ${POUCOS} ou mais questões.` : `${esc(primeira.nome)} foi de ${ps[0][1].v}% para ${ps[ps.length - 1][1].v}%. Toque num nome para destacar.`) + ` Só entra ${per} com ${POUCOS} ou mais questões.`;
-    const erradas = resp.filter(x => N.situacao(x) !== 'acerto');
+    const g = grupos(resp, disc), erradas = resp.filter(x => N.situacao(x) !== 'acerto');
     const ro = erradas.length ? rosca(erradas) : { frase: 'Nenhum erro neste filtro.', corpo: '' };
     const ch = chutes(g), si = simulados(disc, desde);
 
-    return moldura(
-      bloco('Mapa por assunto', `${piorF}${nunca ? ` ${vezes(nunca, 'assunto liberado', 'assuntos liberados')} sem nenhuma resposta.` : ''}`, bolhas(porAss, disc), 'larga-est') +
-      bloco('Forte × fraco', porAss.length > 1 ? `Melhor: ${esc(melhor.assunto)} (${melhor.pct}%). Pior: ${esc(pior.assunto)} (${pior.pct}%).` : '', forteFraco(porAss)) +
-      bloco(`Evolução do acerto por ${tempoLinha.semanal ? 'semana' : 'dia'}`, linhaF, tempoLinha.corpo) +
-      `<div class="duas">${bloco(disc ? 'Acerto por assunto' : 'Acerto por disciplina', `Da pior para a melhor. A mais baixa: ${esc(ord[0].nome)}, ${ord[0].pct}%.`, barras)}${bloco('Tempo médio por questão', tempoF, tempos || vazio('Sem tempo registrado.'))}</div>` +
-      bloco('Volume de questões', vol.frase, vol.corpo) +
-      `<div class="duas">${bloco('Motivo do erro', ro.frase, ro.corpo)}${bloco('Chute e “não sei”', ch.frase, ch.corpo)}</div>` +
-      bloco('Simulados PMESP', si.frase, si.corpo) + decoreba(disc) +
+    return moldura(heroi + numeros +
+      porDia(resp, g, disc, dias) +
+      acertoNoTempo(resp, disc, dias) +
+      miniaturas(g, disc) +
+      bolhas(g, disc) +
+      `<div class="duas">${ranking(g, disc)}${tempoMedio(g, disc)}</div>` +
+      `<div class="duas">${cartaoG('Erros', 'Por que você erra?', ro.corpo, ro.frase)}${cartaoG('Segurança', 'Quanto do acerto é chute?', ch.corpo, ch.frase)}</div>` +
+      cartaoG('Prova completa', 'Você passaria nos simulados?', si.corpo, si.frase) + decoreba(disc) +
       `<div class="linha"><button class="btn" data-acao="rota" data-v="erros">Ver as questões que errei</button></div>`);
   }
 
@@ -36067,7 +36119,7 @@ const Est = (() => {
     iniciarSessao('disciplina', N.montarTreino(lista, Math.min(10, lista.length), A.estado.h.respostas), { titulo: `${curto(disc)} · ${assunto}` });
   }
 
-  return { tela, treinar, sequencia };
+  return { tela, treinar, sequencia, seta, faisca, semanas };
 })();
 
 </script>
@@ -36192,9 +36244,10 @@ const Jogos = (() => {
   function jogar(tipo) {
     const sit = situacoes();
     if (tipo === 'mapa' || tipo === 'toque') {
-      const c = camadas().find(x => x.id === escolha.decCamada) || camadas()[0];
-      if (!c) return toast('Ainda não há mapa para os assuntos liberados.');
-      return comecar([etapa(tipo, areasDe(c), Math.random, { camada: c })], null);
+      const cs = camadas(), um = cs.find(x => x.id === escolha.decCamada);
+      if (!cs.length) return toast('Ainda não há mapa para os assuntos liberados.');
+      /* "Todos": um mapa de cada vez, em ordem sorteada */
+      return comecar((um ? [um] : embaralhar(cs)).map(c => etapa(tipo, areasDe(c), Math.random, { camada: c })), null);
     }
     const disc = escolha.decDisc;
     const lista = tipo === 'linha' || tipo === 'antes' ? eventos() : tipo === 'imagens' ? umaDisc(figuras(), Math.random) : todos().filter(p => !disc || p.disc === disc);
@@ -36205,9 +36258,9 @@ const Jogos = (() => {
   }
   /* A mesma rodada o dia inteiro: o sorteio usa a data e só o que você errou antes de hoje.
      Uma rodada de termos, uma de mapa, uma de linha do tempo e uma de figuras. */
-  function desafio() {
-    const dia = hoje(), r = gerador('desafio ' + dia), sit = situacoes(dia), etapas = [];
-    const [tipo, n] = [['ligar', 6], ['memoria', 5], ['card', 10]][hash('termos ' + dia) % 3];
+  function desafio(extra) {
+    const dia = hoje(), semente = dia + (extra ? ' ' + Date.now() : ''), r = gerador('desafio ' + semente), sit = situacoes(extra ? undefined : dia), etapas = [];
+    const [tipo, n] = [['ligar', 6], ['memoria', 5], ['card', 10]][hash('termos ' + semente) % 3];
     const juntar = (t, itens, extra) => { if (itens.length > 1) etapas.push(etapa(t, itens, r, extra)); };
     juntar(tipo, escolher(n, todos(), sit, r));
     const erradas = c => areasDe(c).filter(a => sit.get(a.id)?.s === 0).length;
@@ -36216,6 +36269,12 @@ const Jogos = (() => {
     juntar('linha', escolher(4, eventos(), sit, r));
     juntar('imagens', escolher(4, umaDisc(figuras(), r), sit, r));
     if (etapas.length) comecar(etapas, dia);
+  }
+
+  function outraRodada() {
+    if (J.desafio) return desafio(true);
+    jogar(J.etapas[0].tipo);
+    window.scrollTo(0, 0); noTabuleiro();
   }
 
   const atual = () => J.etapas[J.i];
@@ -36382,7 +36441,7 @@ const Jogos = (() => {
   const estado = (e, p, feito) => `${feito ? 'certo' : ''} ${e.sel === p ? 'sel' : ''} ${e.errado.includes(p) ? 'errou' : ''}`;
   /* peça: feito = encaixada, verde e sem ação */
   const peca = (e, p, html, classe, feito) => `<button class="peca ${classe} ${feito || !comecaJogada(p) ? '' : 'arr'} ${estado(e, p, feito)}" ${feito ? 'disabled' : `data-acao="dec-p" data-p="${esc(p)}"`}>${html}</button>`;
-  const botaoFim = e => completo(e) ? `<div class="linha direita"><button class="btn pri" data-acao="dec-finalizar">${J.i + 1 < J.etapas.length ? 'Próximo jogo →' : 'Finalizar'}</button></div>` : '';
+  const botaoFim = e => completo(e) ? `<div class="linha direita"><button class="btn pri" data-acao="dec-finalizar">${J.i + 1 < J.etapas.length ? (J.desafio ? 'Próximo jogo →' : 'Próximo mapa →') : 'Finalizar'}</button></div>` : '';
 
   function telaLigar(e) {
     const fig = e.tipo === 'imagens';
@@ -36450,14 +36509,14 @@ const Jogos = (() => {
     const chip = (acao, v, t, marcado) => `<button class="btn ${marcado === v ? 'sel' : ''}" data-acao="${acao}" data-v="${esc(v)}">${esc(t)}</button>`;
     const jogo = (t, sub) => `<button class="aba" data-acao="dec-jogar" data-v="${t}"><b>${NOMES[t]}</b><span class="mut">${sub}</span></button>`;
     if (!lista.length) return '<h1>Decoreba</h1><p class="mut">Nenhum par para os assuntos liberados.</p>';
-    const cs = camadas(), camada = cs.find(c => c.id === escolha.decCamada) || cs[0];
+    const cs = camadas(), camada = cs.find(c => c.id === escolha.decCamada);
     return `<h1>Decoreba</h1>
       <section class="revisoes linha desafio"><div><h2>Desafio de hoje ${feito ? '✓' : ''}</h2><div class="mut">Termos, mapa, linha do tempo e figuras, até 10 minutos · ${seq} ${seq === 1 ? 'dia seguido' : 'dias seguidos'}</div></div><span class="sp"></span>
-        <button class="btn pri" data-acao="dec-desafio">${feito ? 'Jogar de novo' : 'Começar'}</button></section>
+        <button class="btn pri" data-acao="${feito ? 'dec-mais-desafio' : 'dec-desafio'}">${feito ? 'Jogar mais uma rodada' : 'Começar'}</button></section>
       <section><h2>Termos e significados</h2><div class="linha">${chip('dec-disc', '', 'Todas', disc)}${[...new Set(lista.map(p => p.disc))].map(d => chip('dec-disc', d, N.disc(d).curto, disc)).join('')}</div>
         <p class="mut">${filtrada.length} pares · ${vistos} já vistos · ${errados} para firmar (voltam primeiro) · ${revisar} com revisão vencida</p>
         <div class="jogos">${jogo('ligar', '6 pares: termo e significado')}${jogo('memoria', '6 pares em cartas viradas')}${jogo('card', '12 fichas: sabia ou não sabia')}</div></section>
-      ${camada ? `<section><h2>Mapa do Brasil</h2><div class="linha">${cs.map(c => chip('dec-camada', c.id, c.nome, camada.id)).join('')}</div>
+      ${cs.length ? `<section><h2>Mapa do Brasil</h2><div class="linha">${chip('dec-camada', '', 'Todos', camada ? camada.id : '')}${cs.map(c => chip('dec-camada', c.id, c.nome, camada ? camada.id : '')).join('')}</div>
         <div class="jogos">${jogo('mapa', 'leve cada nome até a área')}${jogo('toque', 'o app pergunta, você toca')}</div></section>` : ''}
       <section><h2>História e figuras</h2><div class="jogos">${jogo('linha', '5 eventos para pôr em ordem')}${jogo('antes', '6 duplas: qual é o mais antigo')}${jogo('imagens', '5 figuras e os seus nomes')}</div></section>`;
   }
@@ -36476,7 +36535,7 @@ const Jogos = (() => {
     return `<h1>${J.desafio ? 'Desafio de hoje concluído' : 'Rodada concluída'}</h1>
       <div class="grade4">${cartao('Tempo', mmss(J.fim.tempo))}${cartao('Erros', J.erros)}${cartao('De primeira', `${certos}/${itens.length}`)}</div>
       ${ruins.length ? `<div class="parte"><h2>O que você errou, para rever</h2>${ruins.map(p => `<div class="ponto">${rotulo(p)}</div>`).join('')}</div>` : '<p class="boa">Nenhum erro para rever.</p>'}
-      <div class="linha"><button class="btn pri" data-acao="dec-sair">Voltar à Decoreba</button></div>`;
+      <div class="linha"><button class="btn pri" data-acao="dec-mais">Jogar mais uma rodada</button><button class="btn" data-acao="dec-sair">Voltar à Decoreba</button></div>`;
   }
   function tela() {
     let corpo;
@@ -36484,7 +36543,7 @@ const Jogos = (() => {
     else if (J.fim) corpo = telaFim();
     else {
       const e = atual();
-      corpo = `<div class="linha"><h1>${NOMES[e.tipo]}${J.desafio ? ` · ${J.i + 1} de ${J.etapas.length}` : ''}</h1><span class="sp"></span><span class="mut">erros: ${J.erros}</span><button class="btn" data-acao="dec-sair">Sair</button></div>`
+      corpo = `<div class="linha"><h1>${NOMES[e.tipo]}${J.etapas.length > 1 ? ` · ${J.i + 1} de ${J.etapas.length}` : ''}</h1><span class="sp"></span><span class="mut">erros: ${J.erros}</span><button class="btn" data-acao="dec-sair">Sair</button></div>`
         + TELAS[e.tipo](e);
     }
     return topo('decoreba') + `<main class="estreito decoreba">${corpo}</main>`;
@@ -36494,7 +36553,9 @@ const Jogos = (() => {
     'dec-disc': d => { escolha.decDisc = d.v; desenhar(); },
     'dec-camada': d => { escolha.decCamada = d.v; desenhar(); },
     'dec-jogar': d => jogar(d.v),
-    'dec-desafio': desafio,
+    'dec-desafio': () => desafio(false),
+    'dec-mais-desafio': () => desafio(true),
+    'dec-mais': outraRodada,
     'dec-p': d => tocar(d.p),
     'dec-finalizar': concluirEtapa,
     'dec-sair': () => { sair(); desenhar(); window.scrollTo(0, 0); },
@@ -36521,7 +36582,7 @@ let retomada = false;         // sessão reaberta, esperando "Continuar"
 let modalAberto = false;
 let avisoDesfazer = null;
 let ultimoTick = Date.now();
-const escolha = { treino: 20, simulado: 60, periodo: 0, abaSim: 'pmesp', estDisc: '', bolha: null, serie: null, decDisc: '', decCamada: '', porDisc: {}, proprio: {}, modoProprio: 'total', porAssunto: {}, ordem: 'misturar', modoDisc: 'total', temas: {} };
+const escolha = { treino: 20, simulado: 60, periodo: 0, abaSim: 'pmesp', estDisc: '', bolha: null, serie: null, dia: null, gran: 'dia', decDisc: '', decCamada: '', porDisc: {}, proprio: {}, modoProprio: 'total', porAssunto: {}, ordem: 'misturar', modoDisc: 'total', temas: {} };
 
 /* ---------- formatação ---------- */
 function mmss(seg) {
@@ -36926,7 +36987,7 @@ function situacaoDisc(nome) {
   const liberadas = N.vistas(A.estado.vistos).filter(q => q.disc === nome);
   const respostas = A.estado.h.respostas.filter(r => r.disciplina === nome);
   const feitas = new Set(respostas.filter(r => !r.branco).map(r => r.qid));
-  return { liberadas, respostas, feitas: liberadas.filter(q => feitas.has(q.id)).length, pct: respostas.length ? N.resumo(respostas).pct + '%' : '—' };
+  return { liberadas, respostas, feitas: liberadas.filter(q => feitas.has(q.id)).length, seta: respostas.length ? Est.seta(respostas, true) : '', pct: respostas.length ? N.resumo(respostas).pct + '%' : '—' };
 }
 const nomesDisc = () => [...new Set([...Object.keys(N.DISCS), ...window.BANCO.questoes.map(q => q.disc)])];
 function telaInicio() {
@@ -36938,11 +36999,18 @@ function telaInicio() {
     const x = situacaoDisc(n), d = N.disc(n), c = x.liberadas.length;
     const fundo = N.DISCS[n] ? `var(--t-${d.grupo})` : d.cor;
     return `<button class="disc azulejo" style="background:${fundo}" data-acao="disciplina" data-v="${esc(n)}" ${c ? '' : 'disabled'}><b>${esc(d.curto)}</b>
-      <span class="numeros">${c ? `<span><strong>${x.feitas}/${c}</strong><small>resolvidas</small></span><span><strong>${x.pct}</strong><small>de acerto</small></span>` : '<span><strong>—</strong><small>sem questões</small></span>'}</span></button>`;
+      <span class="numeros">${c ? `<span><strong>${x.feitas}/${c}</strong><small>resolvidas</small></span><span><strong>${x.pct}</strong><small>de acerto</small></span>` : '<span><strong>—</strong><small>sem questões</small></span>'}</span>${c ? x.seta : ''}</button>`;
   }).join('');
+  const todas = A.estado.h.respostas, jaFez = new Set(todas.filter(r => !r.branco).map(r => r.qid));
+  const unicas = liberadas.filter(q => jaFez.has(q.id)).length, geral = N.resumo(todas);
+  const resumoGeral = `<section class="geral"><div class="painel"><div class="olho">Questões realizadas</div><div class="grandao">${unicas}<span> / ${liberadas.length}</span></div>
+      <div class="barra-geral"><i style="width:${liberadas.length ? unicas / liberadas.length * 100 : 0}%"></i></div><p class="mut">feitas / disponíveis · ${todas.filter(r => !r.branco).length} respostas no total</p></div>
+    <div class="painel"><div class="olho">Aproveitamento geral</div><div class="grandao">${todas.length ? geral.pct : '—'}<span>${todas.length ? '%' : ''}</span></div>
+      <p>${Est.seta(todas)}</p>${Est.faisca(Est.semanas(todas), geral.pct >= 50 ? 'var(--bom)' : 'var(--perigo)')}</div></section>`;
   return topo('inicio') + `<main>
     <section class="revisoes linha"><div><h2>Revisões de hoje: ${rev.length}</h2><div class="mut">${porRev || 'Nada vencido hoje.'} <span class="so-pc">· erradas voltam após 1, 3, 7 e 15 dias, até 2 acertos seguidos</span></div></div><span class="sp"></span>
       <button class="btn pri" data-acao="revisar" ${rev.length ? '' : 'disabled'}>Revisar agora</button></section>
+    ${resumoGeral}
     <section><h1>Disciplinas</h1>
       <div class="azulejos">${azulejos}</div>
       <div class="linha"><span><b>Todas misturadas</b> <span class="mut">· ${liberadas.length} questões</span></span><span class="sp"></span>${qtdBotoes('qtd', [10, 20, 30, 0], escolha.treino, 'Sem limite')}<button class="btn pri" data-acao="comecar">Começar</button></div></section>
@@ -36994,7 +37062,7 @@ function ir(nome, params = {}) {
 }
 /* Toda troca de página começa da tela principal dela. */
 function limparEscolhas() {
-  Object.assign(escolha, { modoDisc: 'total', modoProprio: 'total', abaSim: 'pmesp', estDisc: '', bolha: null, serie: null, decDisc: '', decCamada: '', periodo: 0, temas: {}, porAssunto: {}, porDisc: {}, proprio: {} });
+  Object.assign(escolha, { modoDisc: 'total', modoProprio: 'total', abaSim: 'pmesp', estDisc: '', bolha: null, serie: null, dia: null, gran: 'dia', decDisc: '', decCamada: '', periodo: 0, temas: {}, porAssunto: {}, porDisc: {}, proprio: {} });
   chaveTela = '';
   Jogos.sair();
 }
@@ -37058,7 +37126,9 @@ const ACOES = {
     const texto = S.modo === 'simulado' ? 'Sair <b>entrega a prova</b>: o que está em branco conta como erro.' : 'A sessão atual é finalizada. O que você já respondeu fica salvo.';
     modal('Sair da sessão?', `<p>${texto}</p>`, [{ rotulo: 'Continuar a sessão', acao: () => {} }, { rotulo: 'Finalizar e sair', classe: 'pri', acao: () => encerrar({ nome: d.v }) }]);
   },
-  'est-disc': d => { Object.assign(escolha, { estDisc: d.v, bolha: null, serie: null }); desenhar(); },
+  'est-disc': d => { Object.assign(escolha, { estDisc: d.v, bolha: null, serie: null, dia: null }); desenhar(); },
+  'est-dia': d => { escolha.dia = d.v; desenhar(); },
+  'est-gran': d => { escolha.gran = d.v; escolha.dia = null; desenhar(); },
   'est-bolha': d => { escolha.bolha = escolha.bolha === d.k ? null : d.k; desenhar(); },
   'est-serie': d => { escolha.serie = escolha.serie === d.k ? null : d.k; desenhar(); },
   treinar: d => Est.treinar(d.disc, d.assuntoTema),
