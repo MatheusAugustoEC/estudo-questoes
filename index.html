@@ -576,6 +576,28 @@ details>summary>.estoque{display:inline-grid;width:calc(100% - 24px);vertical-al
 .caso-com .motivo + .motivo { margin-top: 12px; }
 .caso-com { overflow-x: auto; }
 
+.ajuda { margin: 12px 0; }
+.ajuda .linha { gap: 8px; }
+.ajuda .linha .btn { flex: 1; min-height: 48px; font-weight: 700; }
+.ajuda .seta { font-size: .75em; }
+.ajuda-parte { border: 1px solid var(--d); padding: 14px; margin-top: 8px; overflow-x: auto; }
+.ajuda-parte[hidden] { display: none; }
+.ajuda-parte .formulas { margin-bottom: 8px; }
+
+.ini-personalizar { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.ini-disc { border: 1px solid var(--linha); border-left: 6px solid; padding: 10px 12px; }
+.ini-disc details summary { min-height: 40px; display: list-item; padding-top: 10px; cursor: pointer; }
+.ini-disc .opcao:disabled, .ini-disc .campo:disabled { opacity: .45; }
+
+.ini-disc .passo-tema { flex-wrap: nowrap; justify-content: flex-end; }
+@media (max-width: 700px) { .ini-disc .passo-tema { justify-content: flex-start; } }
+.est-abas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 16px; }
+.est-abas .btn { min-height: 48px; font-weight: 700; }
+@media (max-width: 500px) { .est-abas { grid-template-columns: repeat(2, 1fr); } }
+
+.sim-painel { margin-top: 16px; display: flex; flex-direction: column; gap: 14px; }
+.sim-item { padding-bottom: 10px; border-bottom: 1px solid var(--linha); margin-bottom: 10px; }
+
 </style>
 <script>
 /* Claro / Escuro / Automático. Carrega antes da página para não piscar branco. */
@@ -32560,6 +32582,8 @@ window.BANCO = {
   }
   /* Respostas já gravadas com o gabarito antigo passam a valer pelo certo. */
   window.corrigirRespostas = respostas => {
+    /* só conta o que foi respondido: tira os "em branco" gravados por simulados antigos */
+    for (let i = respostas.length - 1; i >= 0; i--) if (respostas[i].branco) respostas.splice(i, 1);
     for (const r of respostas) {
       const g = GABARITO[r.qid];
       if (!g || r.gabarito !== g.de) continue;
@@ -34335,6 +34359,10 @@ else R["Matemática|Regra de três simples"] = {"edital": ["6. Regra de três si
 })();
 </script>
 <script>
+window.RESOLUCOES={"E1254563389": [["<b>Leitura:</b> 40 é o total; 25 = escolas particulares; 5 = nas <b>duas</b>. Pede o total das públicas. “Também” indica interseção.", []], ["Inclusão-exclusão: união = particular + pública − as duas.", ["40=25+P-5", "P=40-20=20"]], ["Resposta: 20 (D).", []]], "E1264621677": [["<b>Leitura:</b> dois conjuntos (SP e RJ); 17 foram às duas; “todos visitaram ao menos uma” = ninguém fora. Pede o total.", []], ["União = SP + RJ − as duas (o 17 foi contado duas vezes).", ["n=54+71-17=108"]], ["Resposta: 108 (D).", []]], "E1418164443": [["<b>Leitura:</b> três grupos: só engenheiros (e), só arquitetos (a) e os dois (d). “Supera em” quer dizer “tem a mais”. Pede a + e.", []], ["Escrevo tudo a partir de e.", ["a=e+31", "d=a+63=e+94"]], ["A soma dos três é o total.", ["(e+31)+e+(e+94)=476", "3e=476-125=351", "e=117", "a=148"]], ["Uma só profissão = a + e.", ["148+117=265"]], ["Resposta: 265 (C).", []]], "E207524070": [["<b>Leitura:</b> Aᶜ = o que <b>falta</b> em A para completar o universo V. ∩ = o que está nos dois ao mesmo tempo.", []], ["Complementares:", ["A^c=\\{i,o,u\\}", "B^c=\\{a,e,i\\}"]], ["O único elemento repetido é i.", []], ["Resposta: { i } (A).", []]], "E207542654": [["<b>Leitura:</b> “nem engenharia nem economia” = os que ficam <b>fora</b> dos dois círculos.", []], ["Quem tem pelo menos uma formação (união):", ["30+27-18=39"]], ["Fora = total − união.", ["60-39=21"]], ["Resposta: 21 (A).", []]], "E225633850": [["<b>Leitura:</b> três círculos têm 7 regiões: 3 “só um” (somam 42), 3 “só dois” (somam 42) e o centro (os três = 42). Todas têm pelo menos 1 e nenhum número se repete. Pede o maior conjunto possível.", []], ["Um conjunto = sua região “só um” + duas regiões “só dois” + o centro.", []], ["Para ele ficar máximo, as três regiões que ficam <b>fora</b> dele (duas “só um” e uma “só dois”) recebem os menores números diferentes: 1, 2 e 3.", []], ["O conjunto leva tudo que sobra.", ["(42+42)-(1+2+3)=78", "78+42=120"]], ["Resposta: 120 (B).", []]], "E4000261690": [["<b>Leitura:</b> ninguém está nos três; 46 estão em um só. Pede o total de elementos (sem repetir).", []], ["Somando 35+32+33, quem está em dois conjuntos entra duas vezes.", ["35+32+33=100=46+2D", "D=27"]], ["Total = um só + dois.", ["46+27=73"]], ["Resposta: 73 (D).", []]], "E4000313348": [["<b>Leitura:</b> 160 acertaram a 1ª (incluindo os das duas); 100 as duas; 250 só uma; 180 <b>erraram</b> a 2ª (são os “só 1ª” + os que erraram tudo).", []], ["Só a 1ª:", ["160-100=60"]], ["Erraram a 2ª = só 1ª + nenhuma.", ["180=60+N", "N=120"]], ["Total = as duas + só uma + nenhuma.", ["100+250+120=470"]], ["Resposta: 470 (D).", []]], "E4000522335": [["<b>Leitura:</b> estudam 70%, trabalham 50%, os dois 40%. Pede quem <b>não</b> faz nenhum.", []], ["União:", ["70\\%+50\\%-40\\%=80\\%"]], ["Fora = 100% − união.", ["100\\%-80\\%=20\\%"]], ["Resposta: 20% (E).", []]], "E4000652474": [["<b>Leitura:</b> “matrículas” conta cada disciplina: quem faz 2 vale 2 matrículas, quem faz 3 vale 3. 33 fazem uma só, 15 fazem três. Pede quantos fazem exatamente duas (d).", []], ["Total de matrículas:", ["39+55+72=166", "166=33+2d+3\\times 15", "2d=166-78=88", "d=44"]], ["Resposta: 44 (B).", []]], "E4000662684": [["<b>Leitura:</b> 40 no total; “apenas A/B/C” = 7, 10 e 13. Sobram os das interseções, com pelo menos 1 nos três. Pede a maior diferença entre os tamanhos de dois conjuntos.", []], ["Nas interseções:", ["40-(7+10+13)=10"]], ["O centro (t) entra nos três e não muda a diferença, então deixo nele o mínimo: 1. Sobram 9.", []], ["Para C (13) ficar bem maior que A (7), os 9 vão para B∩C, que soma em C e não em A.", ["C=13+9+1=23", "A=7+1=8", "23-8=15"]], ["Resposta: 15 (D).", []]], "E4000675331": [["<b>Leitura:</b> as três interseções duplas dependem de uma só: A∩C = x. “A e B é 2 menor” → x − 2; “B e C excede em 2” → x + 2.", []], ["Soma de todas as regiões = 100.", ["26+14+12+12+(x-2)+x+(x+2)=100", "3x=36", "x=12"]], ["Total de A = só A + AB + AC + os três.", ["26+10+12+12=60"]], ["Resposta: 60 (B).", []]], "E4000739165": [["<b>Leitura:</b> cada atleta faz <b>um</b> esporte só, então é uma tabela: homem/mulher × handebol/natação.", []], ["Mulheres e handebol no total:", ["109-48=61", "109-50=59"]], ["Handebol = homens + mulheres.", ["59-22=37"]], ["Resposta: 37 (B).", []]], "E4000739278": [["<b>Leitura:</b> todos têm licenciatura; 21 têm <b>só</b> ela. Pede quem tem engenharia <b>e</b> economia.", []], ["Quem tem engenharia ou economia:", ["113-21=92"]], ["Interseção = soma − união.", ["46+53-92=7"]], ["Resposta: 7 (C).", []]], "E4001030221": [["<b>Leitura:</b> “cada uma das escolhas de um alimento” = 3 regiões com 5; as duplas = 3 regiões com 10; o centro = 15.", []], ["Somo as 7 regiões.", ["3\\times 5+3\\times 10+15=60"]], ["Resposta: 60 (A).", []]], "E4001308374": [["<b>Leitura:</b> 320 não são nada. Pede a porcentagem (sobre os 820) de quem é carpinteiro <b>e</b> pedreiro.", []], ["União:", ["820-320=500"]], ["Interseção:", ["450+250-500=200"]], ["Parte sobre o todo:", ["\\frac{200}{820}\\times 100\\approx 24{,}39\\%"]], ["Resposta: 24,39% (C).", []]], "E4001397211": [["<b>Leitura:</b> interseção dos três = só o que aparece em A, em B <b>e</b> em C.", []], ["A e B têm em comum:", ["\\{2,5,6,7\\}"]], ["Desses, quais estão em C? Só 2 e 5.", []], ["Resposta: {2, 5} (B).", []]], "E4001458139": [["<b>Leitura:</b> conjuntos iguais têm os mesmos elementos, em qualquer ordem.", []], ["O 2 já está nos dois; x e y são 0 e 8 (em alguma ordem).", []], ["Como não sei a ordem, só a soma é certa.", ["x+y=8"]], ["Resposta: x + y = 8 (B).", []]], "E4001458165": [["<b>Leitura:</b> chamo de a (só inglês e francês), b (só francês e espanhol), c (só inglês e espanhol). Pede (não falam francês) − (não falam espanhol).", []], ["Do inglês e do francês:", ["8+a+c=20", "a+c=12", "6+a+b=19", "a+b=13"]], ["Espanhol: só espanhol (s) + b + c = 32, então s = 32 − b − c.", []], ["Não falam francês = 8 + s + c. Não falam espanhol = 8 + 6 + a.", ["(8+s+c)-(14+a)=32-b-6-a", "26-(a+b)=26-13=13"]], ["Resposta: 13 (B).", []]], "E4001458169": [["<b>Leitura:</b> 4 no centro; 5, 7 e 4 são as duplas (“apenas duas”). Pede só B + só C.", []], ["Só A:", ["15-5-4-4=2"]], ["Regiões das interseções: 4 + 5 + 7 + 4 = 20.", ["29-20=9"]], ["Desses 9 “só uma”, 2 são só A.", ["9-2=7"]], ["Resposta: 7 pessoas (A).", []]], "E4001458175": [["<b>Leitura:</b> “não há quem faça espanhol e alemão sem inglês” = a região só espanhol+alemão é 0. Há 37 nos três, 3 só inglês+alemão e 41 em uma língua só.", []], ["Só alemão:", ["65-37-3-0=25"]], ["Só inglês+espanhol = dobro:", ["2\\times 25=50"]], ["Total = uma só + duplas + três.", ["41+50+3+0+37=131"]], ["Resposta: 131 (E).", []]], "E4001474390": [["<b>Leitura:</b> A − B = o que está em A e <b>não</b> está em B. Teste as alternativas uma a uma.", []], ["Elementos:", ["A-B=\\{1,6\\}", "B-A=\\{8\\}", "A\\cap B=\\{0,2,3,5\\}", "A\\cup B\\ \\mathrm{tem}\\ 7"]], ["Só a alternativa B bate.", []], ["Resposta: B.", []]], "E4001479048": [["<b>Leitura:</b> B tem 13 a mais que A; 7 não acessam nada. Pede quem acessa <b>apenas um</b>.", []], ["B e união:", ["B=41+13=54", "85-7=78"]], ["Os dois:", ["41+54-78=17"]], ["Apenas um = união − os dois.", ["78-17=61"]], ["Resposta: 61 (D).", []]], "E4001506062": [["<b>Leitura:</b> 160 pesquisadores, 120 num dia e 100 no outro. O que passa de 160 foi contado duas vezes.", ["120+100-160=60"]], ["Resposta: 60 (C).", []]], "E4001525627": [["<b>Leitura:</b> três esportes, ninguém de fora. Pede o centro (t).", []], ["Fórmula dos três conjuntos:", ["79=35+35+30-11-8-6+t", "79=75+t", "t=4"]], ["Resposta: 4 (C).", []]], "E4002425291": [["<b>Leitura:</b> <b>todos</b> são do futebol. Então: f = só futebol; v = só futebol+vôlei; n = só futebol+natação; t = os três. “Uma única modalidade” é f.", []], ["Das razões:", ["n=3v", "\\frac{v+t}{n+t}=\\frac{3}{5}\\ \\Rightarrow\\ 5v+5t=9v+3t\\ \\Rightarrow\\ t=2v", "\\frac{t}{f}=\\frac{5}{9}\\ \\Rightarrow\\ f=\\frac{18v}{5}"]], ["Total:", ["\\frac{18v}{5}+v+3v+2v=144", "\\frac{48v}{5}=144", "v=15", "f=54"]], ["Excede = diferença.", ["f-v=54-15=39"]], ["Resposta: 39 (D).", []]], "E416486944": [["<b>Leitura:</b> centro = 1 (Carlos); só AB = 2; só AC = 2; só BC = 3. Cada empresa tem pelo menos 1 exclusivo. Pede o mínimo e o máximo de B.", []], ["Exclusivos:", ["18-(1+2+2+3)=10"]], ["B = as interseções dele + só B.", ["B=1+2+3+x=6+x"]], ["x mínimo é 1; máximo é 8 (deixando 1 para A e 1 para C).", ["7\\le B\\le 14"]], ["Resposta: 7 e 14 (C).", []]], "E472735563": [["<b>Leitura:</b> somando as turmas, quem faz 2 idiomas conta 2 vezes e quem faz 3 conta 3. Pede os de exatamente dois (d).", ["59+63+214=336", "336=43+2d+3\\times 23", "2d=336-112=224", "d=112"]], ["Resposta: 112 (C).", []]], "E546405934": [["<b>Leitura:</b> “álgebra 19” inclui quem acertou as duas. “Erraram geometria” = só álgebra + quem errou as duas.", []], ["Só álgebra:", ["19-12=7"]], ["Nenhuma:", ["15-7=8"]], ["Total = duas + uma + nenhuma.", ["12+24+8=44"]], ["Resposta: 44 (D).", []]], "E850280491": [["<b>Leitura:</b> todos são nadadores; 101 só fazem natação. “Três modalidades” = quem também fez corrida <b>e</b> ciclismo.", []], ["Quem já competiu em outra coisa:", ["241-101=140"]], ["Interseção:", ["84+58-140=2"]], ["Resposta: 2 (A).", []]], "E860322476": [["<b>Leitura:</b> 340 é a diferença entre os dois grupos. “No mínimo” = a menor interseção possível, quando a união ocupa 100%.", []], ["Total da empresa:", ["90\\%-40\\%=50\\%=340\\ \\Rightarrow\\ N=680"]], ["Interseção mínima:", ["90\\%+40\\%-100\\%=30\\%", "30\\%\\ \\mathrm{de}\\ 680=204"]], ["Resposta: 204 (C).", []]], "E2052665184": [["<b>Leitura:</b> calcule cada divisão e diga o conjunto do resultado. Fração de inteiros é sempre racional.", ["m=\\frac{15}{17}\\ (\\mathrm{racional})", "n=\\frac{14}{7}=2\\ (\\mathrm{inteiro})"]], ["Resposta: racional e inteiro (E).", []]], "E355591701": [["<b>Leitura:</b> “é verdade que”: procure um contraexemplo para derrubar cada uma.", []], ["A e B caem com irracionais que se anulam:", ["\\sqrt2\\times\\sqrt2=2", "(5+\\sqrt2)+(5-\\sqrt2)=10"]], ["C cai com 1/3 = 0,333…; D cai porque 43/71 é fração, logo é racional.", []], ["Toda dízima periódica vira fração, então é racional.", []], ["Resposta: E.", []]], "E4001532969": [["<b>Leitura:</b> “para todo a e b” cai com <b>um</b> contraexemplo.", []], ["I e II:", ["\\sqrt2+(-\\sqrt2)=0", "\\sqrt2\\times\\sqrt8=4"]], ["III: irracional elevado a um número pode virar racional.", ["(\\sqrt2)^2=2"]], ["Resposta: nenhum item está certo (E).", []]], "E4001846150": [["<b>Leitura:</b> enumerável = dá para colocar numa fila: 1º, 2º, 3º…", []], ["Naturais, inteiros e racionais dão para listar. Reais (e complexos, que contêm os reais) não.", []], ["Resposta: inteiros e racionais (C).", []]], "E4001873451": [["<b>Leitura:</b> x irracional, y racional. Qual operação <b>pode</b> dar racional?", []], ["Soma, diferença, produto e quociente de irracional com racional não nulo continuam irracionais.", []], ["Na potência dá:", ["(\\sqrt2)^{2}=2"]], ["Resposta: xʸ (E).", []]], "E4002078046": [["<b>Leitura:</b> “necessariamente” = vale em <b>todos</b> os casos. Teste exemplos diferentes.", []], ["Divisão de irracionais pode dar inteiro ou irracional:", ["\\frac{\\sqrt2}{\\sqrt2}=1", "\\frac{\\sqrt6}{\\sqrt2}=\\sqrt3"]], ["A única coisa que sempre acontece: o resultado é real.", []], ["Resposta: E.", []]], "E4002313824": [["<b>Leitura:</b> só importa par ou ímpar. Par ± par = par; ímpar ± ímpar = par; ímpar ± par = ímpar.", []], ["Três ímpares dão ímpar; três pares dão par; juntando, ímpar. Então II é verdadeira e I é falsa.", []], ["Cinco ímpares dão ímpar; mais um par, continua ímpar. III é falsa.", []], ["Resposta: apenas II (B).", []]], "LDI-mat-9.1-1": [["<b>Leitura:</b> “não podemos garantir” = procure a frase que <b>às vezes</b> falha.", []], ["Divisão de naturais nem sempre é natural:", ["1\\div 2=0{,}5"]], ["Resposta: A.", []]], "LDI-mat-9.1-3": [["<b>Leitura:</b> consecutivos = um depois do outro: x e x + 1.", ["x+(x+1)=2x+1"]], ["2x é par; par + 1 é ímpar.", []], ["Resposta: ímpar (D).", []]], "LDI-mat-9.3-1": [["<b>Leitura:</b> “necessariamente verdadeiro” = não pode ter nenhum contraexemplo.", []], ["Contraexemplos para os irracionais:", ["\\sqrt2\\times\\sqrt2=2", "\\sqrt2\\div\\sqrt2=1", "\\sqrt2+(-\\sqrt2)=0"]], ["Quociente de inteiros (divisor não nulo) é uma fração, ou seja, racional.", []], ["Resposta: C.", []]], "LDI-mat-9.3-3": [["<b>Leitura:</b> o enunciado explica: “aberto” = existe um exemplo em que o resultado <b>sai</b> do conjunto. Teste as 4 operações com irracionais.", []], ["Todas saem:", ["\\sqrt2+(-\\sqrt2)=0", "\\sqrt2-\\sqrt2=0", "\\sqrt2\\times\\sqrt2=2", "\\sqrt2\\div\\sqrt2=1"]], ["Resposta: as quatro operações (E).", []]], "LDI-mat-9.3-4": [["<b>Leitura:</b> “necessariamente irracional” = dá irracional para qualquer figura daquele tipo.", []], ["No quadrado de lado L, a diagonal sai de Pitágoras:", ["d^2=L^2+L^2", "d=L\\sqrt2", "\\frac{d}{L}=\\sqrt2"]], ["Resposta: B.", []]], "LDI-mat-9.3-5": [["<b>Leitura:</b> dízima <b>periódica</b> é racional; decimal infinito sem repetição é irracional; fração de inteiros é racional.", []], ["I: 0,19545454… repete o 54 → racional (verdadeira).", []], ["II: 0,101001000… nunca repete o mesmo bloco → irracional (falsa).", []], ["III: 3/17 é fração → racional (falsa).", []], ["Resposta: apenas I (A).", []]], "LDI-mat-9.3-6": [["<b>Leitura:</b> julgue cada item.", []], ["I e II estão certos: racional é toda fração, e todo natural vira fração (5 = 5/1).", []], ["III está errado: há racionais com decimal infinito.", ["\\frac13=0{,}333\\ldots"]], ["Resposta: I e II (B).", []]], "E4001030206": [["<b>Leitura:</b> tudo se escreve a partir de Luciana (L). Pede (Carlos + Jonas) − Luciana.", ["C=\\frac{L}{2}+1", "J=C+4=\\frac{L}{2}+5", "L+\\frac{L}{2}+1+\\frac{L}{2}+5=58", "2L=52", "L=26", "C=14", "J=18", "14+18-26=6"]], ["Resposta: 6 (B).", []]], "E4001074836": [["<b>Leitura:</b> eu = x; irmão = x + 5; pai = x + 65. “Daqui a 3 anos” soma 3 em <b>cada</b> pessoa.", []], ["Daqui a 3 anos o pai é o triplo da soma dos filhos:", ["x+68=3\\,[(x+3)+(x+8)]", "x+68=6x+33", "x=7"]], ["Pai: 75. Filhos: 10 + 15 = 25.", ["75-25=50"]], ["Resposta: 50 (C).", []]], "E4001332483": [["<b>Leitura:</b> cuidado: os 10% são <b>dos que não são de Economia</b>, não do total. Total = T.", []], ["Economia 20%, resto 80%. Engenharia = 10% de 80% = 8%. Outros:", ["80\\%-8\\%=72\\%", "0{,}72T=180", "T=250", "20\\%\\ \\mathrm{de}\\ 250=50"]], ["Resposta: 50 (C).", []]], "E4001532971": [["<b>Leitura:</b> siga o entra e sai do ônibus. Cheio = 50.", ["40-2+x+5=50", "x=7"]], ["Resposta: 7 (D).", []]], "E4001536218": [["<b>Leitura:</b> d = número de departamentos. “A primeira teve 21 a menos que a última” → 1ª = 175 − 21.", ["11d=175-21=154", "d=14"]], ["Na 4ª, metade leva 8 e metade 7: média 7,5 por departamento.", ["(11+9+15+7{,}5)\\times 14=595", "595+175=770"]], ["Resposta: 770 (D).", []]], "E4001536221": [["<b>Leitura:</b> x = quem já tinha ido 1 vez até 2018; 500 − x nunca tinha ido. 555 é a soma de <b>participações</b>, não de pessoas.", []], ["Antigos: 1 de cada + 20% foram mais 2 vezes + 35% mais 1.", ["x+2(0{,}20x)+0{,}35x=1{,}75x"]], ["Novos: 30 foram 1 vez; 25% deles foram em 2019 e 2020 (2 vezes).", ["30+2(0{,}25)(500-x)=280-0{,}5x", "1{,}75x+280-0{,}5x=555", "x=220"]], ["Resposta: 220 (C).", []]], "E4001536226": [["<b>Leitura:</b> “no 1º dia vendeu um quarto do que vendeu nos outros dois” → 1º = K e outros dois = 4K.", ["K+4K=235", "K=47"]], ["(Os 22 livros a mais são dado sobrando.)", []], ["Resposta: 47 (A).", []]], "E4001564155": [["<b>Leitura:</b> carro 4 pneus, moto 2. 50 veículos. m = motos, então 50 − m carros.", ["4(50-m)+2m=152", "200-2m=152", "m=24"]], ["Resposta: 24 (A).", []]], "E4001570111": [["<b>Leitura:</b> a fração de quarta é do que <b>sobrou</b> de segunda.", []], ["Segunda 1/3, sobram 2/3. Quarta:", ["\\frac34\\times\\frac23=\\frac12"]], ["Sexta é o que falta:", ["1-\\frac13-\\frac12=\\frac16=60\\ \\Rightarrow\\ T=360", "\\frac12\\times 360=180"]], ["Resposta: 180 (D).", []]], "E4001571310": [["<b>Leitura:</b> Jorge é 2/3 de Rui → Jorge = 2K e Rui = 3K.", ["2K+3K=40", "K=8"]], ["Diferença = 3K − 2K = K.", []], ["Resposta: 8 (E).", []]], "E4001575577": [["<b>Leitura:</b> a razão 2/5 vale <b>depois</b> da expansão: luxo = 2K, padrão = 5K.", []], ["Total depois:", ["112+40+65=217", "7K=217", "K=31"]], ["Padrão: 155. Novas = 155 − 112.", ["155-112=43"]], ["Resposta: 43 (D).", []]], "E4001779816": [["<b>Leitura:</b> escreva todos a partir de Igor (I).", ["P=\\frac{I}{2}+10", "M=2P+15=I+35", "I+\\frac{I}{2}+10+I+35=170", "\\frac{5I}{2}=125", "I=50", "P=35", "M=85", "M-P=50"]], ["Resposta: 50 (A).", []]], "E4001900424": [["<b>Leitura:</b> cada fase é o dobro da anterior: x, 2x, 4x, 8x.", ["8x-4x=120", "x=30"]], ["Total:", ["15x=15\\times 30=450"]], ["Resposta: 450 (D).", []]], "E4001940629": [["<b>Leitura:</b> dobro = 2x; triplo = 3x. “Dobro somado a 16 é igual ao triplo menos 20”.", ["2x+16=3x-20", "x=36"]], ["Resposta: 36 (D).", []]], "E4002327611": [["<b>Leitura:</b> sistema 2x + 3y − z = 8; −x + 4y + 2z = 7; 3x − 2y + 5z = −1. Pede x·y·z.", []], ["Isolo z na 1ª e coloco nas outras (substituição).", ["z=2x+3y-8", "3x+10y=23", "x+y=3", "x=1", "y=2", "z=0"]], ["Com z = 0, o produto é 0.", []], ["Resposta: 0 (A).", []]], "E4002413141": [["<b>Leitura:</b> 1º dia = x; 2º = dobro = 2x; 3º = 2º + metade do 2º = 3x.", ["x+2x+3x=1452", "x=242"]], ["Pede o 2º dia:", ["2x=484"]], ["Resposta: 484 (B).", []]], "E4002417205": [["<b>Leitura:</b> s = camiseta sem estampa. Com estampa = s + 5. “s é 18 mais barata que a polo” → polo = s + 18. Calça = 30.", ["25s+35(s+5)+18(s+18)+22\\times 30=1939", "78s+1159=1939", "s=10"]], ["Com estampa:", ["s+5=15"]], ["Resposta: R$ 15,00 (D).", []]], "LDI-mat-15.2-1": [["<b>Leitura:</b> começa com 5 e ganha 3 por semana. n = semanas.", ["5+3n=56", "3n=51", "n=17"]], ["Resposta: 17 (D).", []]], "LDI-mat-15.2-2": [["<b>Leitura:</b> B = x; C = 2x; A = o resto dos 1.500 lugares.", ["A=1500-3x", "150(1500-3x)+100x+75(2x)=185000", "225000-200x=185000", "x=200"]], ["Resposta: 200 (B).", []]], "LDI-mat-15.2-3": [["<b>Leitura:</b> saúde sobre (saúde + educação) = 4/11 → saúde = 4K e educação = 7K. Depois entram 2n na saúde e n na educação.", ["7K-4K=39", "K=13", "S=52", "E=91", "\\frac{52+2n}{91+n}=\\frac{11}{12}", "624+24n=1001+11n", "n=29", "(91+29)-(52+58)=120-110=10"]], ["Resposta: 10 (D).", []]], "LDI-mat-15.2-4": [["<b>Leitura:</b> S + O = 2264 e O − S = 50; agosto = S + 96.", []], ["Subtraindo as equações, o O some:", ["2S=2264-50=2214", "S=1107", "A=1107+96=1203"]], ["Resposta: 1203 (C).", []]], "E188642466": [["<b>Leitura:</b> dízimas viram fração (geratriz). Pede 3 × (F + G + H).", []], ["Parte que repete → 9; parte que não repete → 0:", ["F=\\frac{86-8}{90}=\\frac{78}{90}", "G=\\frac{64}{90}", "H=\\frac{38}{90}", "\\frac{78+64+38}{90}=2", "3\\times 2=6"]], ["Resposta: 6 (C).", []]], "E4000142164": [["<b>Leitura:</b> simplificar = dividir em cima e embaixo pelo mesmo número.", ["\\frac{12\\div 12}{36\\div 12}=\\frac13"]], ["Resposta: 1/3 (B).", []]], "E4000736879": [["<b>Leitura:</b> o 1/4 é <b>dos que não concluíram o médio</b> (5/8), não do total.", ["\\frac14\\times\\frac58=\\frac{5}{32}"]], ["“De” é vezes; 5/32 do total são 180.", ["\\frac{5}{32}T=180", "T=1152"]], ["Resposta: 1152 (C).", []]], "E4000737736": [["<b>Leitura:</b> Rosa faz 1/7 do que <b>sobrou</b> depois de Maria e Renato. Total = x.", []], ["Sobra:", ["1-\\frac15-\\frac13=\\frac{7}{15}"]], ["Rosa leva 1/7 disso (1/15); Nelson fica com 6/15.", ["\\frac{6}{15}x=18", "x=45", "\\frac13\\times 45=15"]], ["Resposta: 15 (B).", []]], "E4000941607": [["<b>Leitura:</b> consumo de 1/6, 5/24 e 1/5 do estoque de 720 kg. Pede o que <b>sobrou</b>.", []], ["Calculo cada fração de 720:", ["120+150+144=414", "720-414=306"]], ["Resposta: 306 kg (D).", []]], "E4000991460": [["<b>Leitura:</b> 1/3 + 1/4 torcem por dois times; o resto é 35 alunos.", []], ["Fração do restante:", ["1-\\frac13-\\frac14=\\frac{5}{12}", "\\frac{5}{12}T=35", "T=84", "\\frac13\\times 84=28"]], ["Resposta: 28 (D).", []]], "E4001012268": [["<b>Leitura:</b> Gilson leva 1/3 <b>do que sobrou</b> depois de Gerson.", []], ["Sobrou 3/5; Gilson:", ["\\frac13\\times\\frac35=\\frac15"]], ["Glória fica com o resto:", ["1-\\frac25-\\frac15=\\frac25=48\\ \\Rightarrow\\ T=120", "\\frac15\\times 120=24"]], ["Resposta: 24 (D).", []]], "E4001030205": [["<b>Leitura:</b> assentos = 2/7 de 175. Depois da parada, pede quantos estão <b>em pé</b>.", ["\\frac27\\times 175=50"]], ["Total depois: saíram 23, entraram 5.", ["175-23+5=157"]], ["Há 3 assentos vazios, então 47 sentados.", ["157-47=110"]], ["(Os 12 que levantaram são dado para distrair.)", []], ["Resposta: 110 (C).", []]], "E4001074826": [["<b>Leitura:</b> três grupos no começo: contra (3/5), a favor (1/4 do resto = 30) e sem posição.", ["\\frac14\\times\\frac25x=30", "x=300"]], ["Contra 180, a favor 30, sem posição 90. Depois: 3/4 dos contra (135) e metade dos sem posição (45) passam a favor.", ["30+135+45=210", "300-210=90", "210-90=120"]], ["Resposta: 120 (E).", []]], "E4001074851": [["<b>Leitura:</b> cada parcela é 1/10 <b>do que ainda falta</b>. Pagar 1/10 = ficar com 9/10.", []], ["Três pagamentos = três vezes × 0,9.", ["3000\\times 0{,}9\\times 0{,}9\\times 0{,}9=2187"]], ["Resposta: entre 2.170 e 2.190 (D).", []]], "E4001088422": [["<b>Leitura:</b> A = 1/4; B = metade do que <b>sobrou</b>; o resto (187,50) foi investido.", []], ["Sobra 3/4; B leva metade (3/8) e sobra 3/8.", ["\\frac38x=187{,}5", "x=500", "A=125", "187{,}5-125=62{,}5"]], ["Resposta: R$ 62,50 (B).", []]], "E4001471077": [["<b>Leitura:</b> “2/5 desses” = 2/5 × 120.", ["120\\div 5\\times 2=48"]], ["Resposta: 48 (B).", []]], "E4001472472": [["<b>Leitura:</b> economiza 1/3 <b>do restante</b>, não do salário.", ["1-\\frac34=\\frac14", "\\frac13\\times\\frac14=\\frac{1}{12}"]], ["Resposta: 1/12 (C).", []]], "E4001481139": [["<b>Leitura:</b> viveu 15/17; falta 2/17 de 85.", ["\\frac{2}{17}\\times 85=10"]], ["Resposta: 10 anos (B).", []]], "E4001481853": [["<b>Leitura:</b> 3/8 tomaram vacina e reforço; dos <b>outros</b>, 4/5 só a vacina; 1/5 (15 pessoas) nada.", []], ["Os outros são 5/8 do grupo; os 15 são 1/5 deles.", ["\\frac15\\ \\mathrm{dos\\ outros}=15\\ \\Rightarrow\\ \\mathrm{outros}=75"]], ["Só vacina = 4/5 dos outros.", ["\\frac45\\times 75=60"]], ["Resposta: 60 (D).", []]], "E4001485994": [["<b>Leitura:</b> faltaram 2/7 → presentes 5/7. Dividir em 5 grupos.", ["\\frac57\\div 5=\\frac17"]], ["Resposta: 1/7 (C).", []]], "E4001505558": [["<b>Leitura:</b> na 2ª semana, 2/3 do que <b>restou</b>.", []], ["Depois da 1ª sobra 2/3; na 2ª sobra 1/3 disso.", ["\\frac13\\times\\frac23=\\frac29", "\\frac29x=100", "x=450"]], ["Resposta: 450 (D).", []]], "E4001791525": [["<b>Leitura:</b> 0,60666… é dízima composta: “60” não repete, “6” repete.", []], ["Geratriz: (tudo até o 1º período − parte que não repete) sobre um 9 e dois zeros.", ["\\frac{606-60}{900}=\\frac{546}{900}"]], ["Resposta: 546/900 (A).", []]], "E4002351286": [["<b>Leitura:</b> calcule a fração de cada um e só depois compare.", ["C=\\frac15", "E=\\frac14\\times\\frac45=\\frac15"]], ["Sobra 3/5, metade para cada:", ["R=Ci=\\frac{3}{10}"]], ["Juntos, Rodrigo e Cintia (3/5) fazem mais que Carla e Elias (2/5).", []], ["Resposta: E.", []]], "LDI-mat-12.2-3": [["<b>Leitura:</b> total x. Alex: 5 + 1/5 do que sobrou. Beto: 10 + 1/5 do que sobrou depois. Alex = Beto.", ["A=5+\\frac{x-5}{5}"]], ["Sobra para Beto r = x − A.", ["B=10+\\frac{r-10}{5}"]], ["Igualando A = B:", ["r=x-20", "A=x-r=20", "5+\\frac{x-5}{5}=20", "x=80"]], ["Caio:", ["80-20-20=40"]], ["Resposta: 40 (D).", []]], "E232900443": [["<b>Leitura:</b> triângulo retângulo: o maior lado (13) é a hipotenusa; 5 é um cateto. Falta o outro.", ["b^2=13^2-5^2=169-25=144", "b=12"]], ["(Trio pronto 5-12-13.)", []], ["Resposta: 12 (D).", []]], "E2379543055": [["<b>Leitura:</b> os 4 pontos notáveis: medianas → baricentro; bissetrizes → incentro; alturas → ortocentro; <b>mediatrizes → circuncentro</b>.", []], ["Circuncentro é o centro do círculo que passa pelos 3 vértices.", []], ["Resposta: E.", []]], "E252335135": [["<b>Leitura:</b> “faixa em toda a volta” = <b>perímetro</b>.", ["P=2\\times(16+27)=86"]], ["Resposta: 86 m (A).", []]], "E252507292": [["<b>Leitura:</b> perímetro 22; comprimento = 1,2 × largura. Pede a área.", ["2(L+1{,}2L)=22", "L=5", "C=6", "A=5\\times 6=30"]], ["Resposta: 30 (D).", []]], "E252510865": [["<b>Leitura:</b> maior lado (25) = hipotenusa; 15 = cateto.", []], ["Simplifiquei por 5: 3 e 5 → trio 3-4-5, o que falta é 4 × 5.", ["b^2=25^2-15^2=400", "b=20"]], ["Resposta: 20 m (B).", []]], "E270712494": [["<b>Leitura:</b> altura = 2/3 da base; área 75. Base = 3K, altura = 2K.", ["\\frac{3K\\times 2K}{2}=75", "K^2=25", "K=5", "3K+2K=25"]], ["Resposta: 25 (C).", []]], "E4000753810": [["<b>Leitura:</b> procure a frase que <b>pode</b> ser verdade.", []], ["A falha se os 3 pontos estiverem alinhados; B: um segmento tem infinitos pontos; D é falsa (estão no plano).", []], ["C: se os três estiverem alinhados, a reta AB passa por C.", []], ["Resposta: C.", []]], "E4000814967": [["<b>Leitura:</b> julgue frase por frase.", []], ["Ortocentro pode ficar fora (triângulo obtuso): E. Incentro é das <b>bissetrizes</b>, não das medianas: E.", []], ["Isósceles pode ser obtuso: E. Bissetrizes se encontram no centro do círculo inscrito: C.", []], ["Resposta: E-E-E-C (A).", []]], "E4000840705": [["<b>Leitura:</b> comprimento = a volta: C = 2πR. (A lista de símbolos não é usada.)", ["2\\pi R=36\\pi", "R=18"]], ["Resposta: 18 (B).", []]], "E4000872220": [["<b>Leitura:</b> “circunferência mede” = comprimento; foi dado o diâmetro.", ["C=\\pi D=3{,}14\\times 18=56{,}52"]], ["Resposta: 56,52 (A).", []]], "E4000883625": [["<b>Leitura:</b> suplemento de x = 180 − x. “Diferença entre o dobro dele e 2/5 de x é zero” = são iguais.", ["2(180-x)=\\frac{2x}{5}", "1800-10x=2x", "x=150"]], ["Resposta: 150º (B).", []]], "E4000883633": [["<b>Leitura:</b> “internos” = <b>entre</b> as paralelas; “colaterais” = do <b>mesmo lado</b> da transversal; “alternos” = lados opostos.", []], ["São 8 ângulos no total. Só a D junta “entre” + “mesmo lado” = colaterais internos.", []], ["Resposta: D.", []]], "E4000886856": [["<b>Leitura:</b> quadrado <b>circunscrito</b> = por fora do círculo, encostando nos lados. O lado é igual ao diâmetro.", ["L=2R=2\\times 3\\sqrt3=6\\sqrt3"]], ["Resposta: 6√3 (B).", []]], "E4000903737": [["<b>Leitura:</b> a pizza inteira tem 360º.", ["360\\div 9=40"]], ["Resposta: 40º (A).", []]], "E4000949773": [["<b>Leitura:</b> troque r por 2r.", ["\\pi(2r)^2=4\\pi r^2"]], ["Resposta: 4 vezes (B).", []]], "E4000985451": [["<b>Leitura:</b> cerca = volta do círculo (comprimento), 4 faixas; rolo de 36 m. “No mínimo” → arredonda para cima.", ["C=3{,}14\\times 24=75{,}36", "4\\times 75{,}36=301{,}44", "301{,}44\\div 36\\approx 8{,}4\\ \\Rightarrow\\ 9"]], ["Resposta: 9 rolos (C).", []]], "E4001030207": [["<b>Leitura:</b> os 75 m² perdidos são 1/10 do terreno. Pede o perímetro.", ["A=10\\times 75=750"]], ["Lados x e x + 5:", ["x(x+5)=750"]], ["Dois números com 5 de diferença que dão 750: 25 e 30.", ["P=2(25+30)=110"]], ["Resposta: 110 (A).", []]], "E4001074841": [["<b>Leitura:</b> quadrado de lado x; retângulo x por x + 3. As duas áreas somam 324.", ["x^2+x(x+3)=324", "2x^2+3x-324=0", "x=\\frac{-3+\\sqrt{2601}}{4}=12"]], ["A diferença das áreas é x(x+3) − x² = 3x.", ["3\\times 12=36"]], ["Resposta: 36 (E).", []]], "E4001097392": [["<b>Leitura:</b> agudo < 90º; reto = 90º; obtuso entre 90º e 180º; raso = 180º.", []], ["122º está entre 90º e 180º.", []], ["Resposta: obtuso (C).", []]], "E4001133617": [["<b>Leitura:</b> diâmetro 1800 m; uma volta e meia por vez, 4 vezes na semana. Resposta em <b>km</b>.", ["C=\\pi D=3\\times 1800=5400", "1{,}5\\times 4\\times 5400=32400\\ \\mathrm{m}", "32400\\div 1000=32{,}4"]], ["Resposta: 32,4 km (B).", []]], "E4001206402": [["<b>Leitura:</b> π radianos = 180º.", ["1\\ \\mathrm{rad}=\\frac{180}{\\pi}\\approx 57{,}3"]], ["57º está entre 45º e 60º.", []], ["Resposta: E.", []]], "E4001295270": [["<b>Leitura:</b> hexágono regular inscrito: lado = raio = 6. São 6 triângulos equiláteros.", ["A=6\\times\\frac{L^2\\sqrt3}{4}=6\\times\\frac{36\\sqrt3}{4}=54\\sqrt3"]], ["Resposta: 54√3 m² (E).", []]], "E4001361280": [["<b>Leitura:</b> a área se calcula de dois jeitos: com os catetos ou com a hipotenusa e a altura dela.", ["\\frac{15\\times 20}{2}=\\frac{25\\times h}{2}", "h=\\frac{300}{25}=12"]], ["Resposta: 12 (B).", []]], "E4001395579": [["<b>Leitura:</b> q por dentro do círculo (diagonal = 2R); Q por fora (lado = 2R).", ["A_Q=(2R)^2=4R^2"]], ["Quadrado de diagonal 2R tem área diagonal²/2:", ["A_q=\\frac{(2R)^2}{2}=2R^2", "\\frac{4R^2}{2R^2}=2"]], ["Resposta: 2 (E).", []]], "E4001398109": [["<b>Leitura:</b> nome de polígono: icoságono = 20 lados (dodecágono = 12, undecágono = 11).", []], ["Resposta: icoságono (C).", []]], "E4001480343": [["<b>Leitura:</b> desenhe: retângulo 6 por 4, um círculo em cada canto oposto. Raio r; a distância entre centros é 4.", []], ["A distância horizontal entre os centros é 6 − 2r; a vertical, 4 − 2r. Pitágoras:", ["(6-2r)^2+(4-2r)^2=4^2", "2r^2-10r+9=0", "r=\\frac{5-\\sqrt7}{2}"]], ["(A outra raiz não cabe.) Pede o diâmetro:", ["2r=5-\\sqrt7"]], ["Resposta: D.", []]], "E4001504448": [["<b>Leitura:</b> área do retângulo e depois 5% dela.", ["800\\times 1200=960000", "5\\%\\ \\mathrm{de}\\ 960000=48000"]], ["Resposta: 48.000 (C).", []]], "E4001509500": [["<b>Leitura:</b> triângulo equilátero: perímetro 3x; quadrado: 4y; retângulo x por y: 2x + 2y.", ["3x+4y=45", "2x+2y=26\\ \\Rightarrow\\ x+y=13", "3(x+y)+y=45", "y=6", "y^2=36"]], ["Resposta: 36 cm² (C).", []]], "E4001535698": [["<b>Leitura:</b> hexágono regular de lado L. Círculo de fora (C): raio = L. Círculo de dentro (c): raio = altura do triângulo equilátero.", ["R=L", "r=\\frac{L\\sqrt3}{2}", "\\frac{\\pi R^2}{\\pi r^2}=\\frac{L^2}{\\frac{3L^2}{4}}=\\frac43"]], ["Resposta: 4/3 (B).", []]], "E4001551683": [["<b>Leitura:</b> primeiro ache x (é o diâmetro), depois o comprimento.", ["5x-21=2x+15", "x=12", "C=\\pi D=3\\times 12=36"]], ["Resposta: 36 (B).", []]], "E4001742040": [["<b>Leitura:</b> acutângulo = os três ângulos são agudos (menores que 90º).", []], ["Resposta: D.", []]], "E4001779807": [["<b>Leitura:</b> quadrado de lado x; o depósito (x − 60) por (x − 20) mede 3200. Pede o que <b>sobrou</b>.", ["(x-60)(x-20)=3200", "x^2-80x-2000=0", "x=100"]], ["(A raiz negativa não serve.)", ["100^2-3200=6800"]], ["Resposta: 6.800 m² (D).", []]], "E4001847902": [["<b>Leitura:</b> área em m², resposta em cm. Ache o lado primeiro.", ["L=\\sqrt{0{,}36}=0{,}6\\ \\mathrm{m}=60\\ \\mathrm{cm}", "P=4\\times 60=240"]], ["Resposta: 240 cm (D).", []]], "E4002306867": [["<b>Leitura:</b> catetos em <b>decímetros</b>, resposta em <b>metros</b>.", []], ["Trio 3-4-5: hipotenusa 50.", ["30+40+50=120\\ \\mathrm{dm}", "120\\div 10=12\\ \\mathrm{m}"]], ["Resposta: 12 (B).", []]], "E557711244": [["<b>Leitura:</b> centro da circunferência <b>inscrita</b> (dentro, encostando nos lados) = encontro das bissetrizes = incentro.", []], ["Resposta: incentro (D).", []]], "LDI-mat-16.10-1": [["<b>Leitura:</b> quadrado inscrito (por dentro, diagonal = 2R) dividido pelo circunscrito (por fora, lado = 2R).", ["A_d=\\frac{(2R)^2}{2}=2R^2", "A_f=4R^2", "\\frac{2R^2}{4R^2}=\\frac12"]], ["Resposta: 1/2 (B).", []]], "LDI-mat-16.2-1": [["<b>Leitura:</b> complementares somam 90º. Bissetriz divide ao meio o <b>menor</b>.", ["a+b=90^\\circ", "a-b=22^\\circ44'", "2b=90^\\circ-22^\\circ44'=67^\\circ16'", "b=33^\\circ38'", "33^\\circ38'\\div 2=16^\\circ49'"]], ["Resposta: 16°49’ (D).", []]], "LDI-mat-16.4-1": [["<b>Leitura:</b> 200 mL pintam 3 m². Pede a tinta que <b>sobra</b> depois da tampa.", []], ["Área da tampa:", ["A=\\pi R^2=3\\times 0{,}5^2=0{,}75\\ \\mathrm{m^2}"]], ["0,75 é 1/4 de 3 m², então gasta 1/4 da lata (direta).", ["200\\div 4=50", "200-50=150"]], ["Resposta: 150 mL (D).", []]], "LDI-mat-16.4-2": [["<b>Leitura:</b> coroa = círculo grande menos o pequeno. (O valor de π sumiu do enunciado: a prova usa π = 3.)", ["A=\\pi(R^2-r^2)=3\\times(144-100)=132"]], ["Resposta: 132 m² (E).", []]], "LDI-mat-16.6-1": [["<b>Leitura:</b> maior lado 37 = hipotenusa; 12 = cateto.", ["b^2=37^2-12^2=1369-144=1225", "b=35", "P=12+35+37=84"]], ["Resposta: 84 cm (D).", []]], "LDI-mat-16.6-2": [["<b>Leitura:</b> áreas iguais, mesma base b.", ["\\frac{b\\times h_t}{2}=b\\times h_r", "h_t=2\\,h_r"]], ["Resposta: o dobro (D). O banco marcava B; o gabarito certo é D.", []]], "E787424543": [["<b>Leitura:</b> anote os dias de 1 a 15 de cada um. “Pelo menos dois” = 2 ou 3 juntos.", []], ["Ariel: 1, 3, 5, 7, 9, 11, 13, 15. Gabriel: 1, 4, 7, 10, 13. Rafael: 1, 5, 9, 13.", []], ["Repetidos: 1, 5, 7, 9 e 13.", []], ["Resposta: 5 dias (D).", []]], "E1014021557": [["<b>Leitura:</b> primo = só divide por 1 e por ele. Teste cada D.", []], ["685 divide por 5; 681 e 687 dividem por 3 (soma dos algarismos 15 e 21); 689 = 13 × 53.", []], ["Sobra 683.", []], ["Resposta: D = 3 (B).", []]], "E353581492": [["<b>Leitura:</b> cada dia tira múltiplos <b>das que sobraram</b>; não conte duas vezes.", []], ["Segunda, múltiplos de 3: 16. Terça, múltiplos de 4 que não são de 3: 12 − 4 = 8.", []], ["Quarta, múltiplos de 5 que sobraram: 5, 10, 25, 35, 50 = 5. Quinta: todo múltiplo de 6 já saiu (é de 3) = 0.", ["50-16-8-5=21"]], ["Resposta: 21 (E).", []]], "E4000746967": [["<b>Leitura:</b> fatore 1056. Pede divisores positivos <b>e negativos</b>.", ["1056=2^5\\times 3\\times 11"]], ["Some 1 em cada expoente e multiplique:", ["(5+1)(1+1)(1+1)=24", "2\\times 24=48"]], ["Resposta: 48 (E).", []]], "E4000991496": [["<b>Leitura:</b> & é uma operação inventada: x&2 = 3x + 2. Tem de ser múltiplo de 4 e menor que 40.", ["3x+2=8,20,32"]], ["(4, 8, 12, …, 36: só esses dão x inteiro positivo.)", ["x=2,6,10"]], ["Resposta: 3 elementos (C).", []]], "E4001041595": [["<b>Leitura:</b> sobra 2 dividindo por 5 e por 7 → N − 2 é múltiplo de MMC(5, 7) = 35.", ["N=35k+2"]], ["Entre 150 e 200:", ["35\\times 5+2=177", "177=9\\times 19+6"]], ["Resposta: sobram 6 (D).", []]], "E4001688690": [["<b>Leitura:</b> quantidade de divisores = some 1 a cada expoente e multiplique.", ["(5+1)(y+1)=30", "y+1=5", "y=4"]], ["Resposta: 4 (A).", []]], "E4001769617": [["<b>Leitura:</b> três inteiros diferentes, soma 13 e produto 60. Fatore o 60 e teste.", ["60=2\\times 5\\times 6", "2+5+6=13"]], ["C é o maior.", []], ["Resposta: 6 (D).", []]], "E61942631": [["<b>Leitura:</b> idades “ao contrário” = 10a + b e 10b + a. Diferença 18.", ["(10a+b)-(10b+a)=9(a-b)=18"]], ["A soma é sempre:", ["(10a+b)+(10b+a)=11(a+b)"]], ["11 vezes um inteiro = múltiplo de 11.", []], ["Resposta: C.", []]], "E812999220": [["<b>Leitura:</b> X = 11k + 7 (resto 7 por 11) e precisa dar resto 1 por 5 (termina em 1 ou 6).", []], ["Teste: 7, 18, 29, 40, <b>51</b>.", ["5+1=6"]], ["Resposta: 6 (A).", []]], "E1001570314": [["<b>Leitura:</b> P = preço sem desconto. Estela tem 0,76P; o pacote passa a custar 0,70P; sobra 426.", ["0{,}76P-0{,}70P=426", "0{,}06P=426", "P=7100"]], ["Resposta: entre 7.000 e 7.500 (B).", []]], "E1166946785": [["<b>Leitura:</b> porcentagens de turmas diferentes: calcule as pessoas.", []], ["Manhã 240, tarde 160.", ["10\\%\\ \\mathrm{de}\\ 240+5\\%\\ \\mathrm{de}\\ 160=24+8=32", "\\frac{32}{400}=8\\%"]], ["Resposta: 8% (C).", []]], "E1202214618": [["<b>Leitura:</b> parte sobre o todo.", ["\\frac{16}{64}=\\frac14=25\\%"]], ["Resposta: 25% (C).", []]], "E1335309613": [["<b>Leitura:</b> variações seguidas se <b>multiplicam</b> (não somam): −10%, +10%, +10%.", ["0{,}9\\times 1{,}1\\times 1{,}1=1{,}089"]], ["1,089 = aumento de 8,9%.", []], ["Resposta: 8,9% (C).", []]], "E1340613728": [["<b>Leitura:</b> 1 em 16 vive em risco; pede quem <b>não</b> vive: 15 em 16.", ["\\frac{15}{16}=93{,}75\\%"]], ["Resposta: 93,75% (C).", []]], "E1423727027": [["<b>Leitura:</b> sem valor inicial, faça y = 100; então x = 90.", []], ["Depois:", ["y=60", "x=126"]], ["O menor (60) precisa virar 126:", ["\\frac{126}{60}=2{,}1"]], ["× 2,1 = aumento de 110%.", []], ["Resposta: 110% (A).", []]], "E2195188018": [["<b>Leitura:</b> 15% menor = sobra 85% → fator 0,85.", ["140\\times 0{,}85"]], ["Resposta: B.", []]], "E220524031": [["<b>Leitura:</b> cada porcentagem é sobre o <b>que sobrou</b> da anterior. Faça total = 1000.", []], ["300 vão se aposentar; sobram 700. 5% de 700 = 35 (anos 2000); sobram 665.", ["\\frac15\\times 665=133", "\\frac{133}{1000}=13{,}3\\%"]], ["Resposta: de 13% a menos de 17% (D).", []]], "E220525335": [["<b>Leitura:</b> +15% e depois −10%: multiplique os fatores.", ["1{,}15\\times 0{,}9=1{,}035"]], ["Resposta: 3,5% (A).", []]], "E225691855": [["<b>Leitura:</b> faça x = 100. y = 120; z = y menos 40%.", ["z=120\\times 0{,}6=72", "100-72=28"]], ["Resposta: 28% (D).", []]], "E225758895": [["<b>Leitura:</b> preço de compra 100: lucro vende a 116, prejuízo a 80. “Em relação ao de prejuízo” = dividir por 80.", ["\\frac{116}{80}=1{,}45"]], ["Resposta: 45% (A).", []]], "E225761462": [["<b>Leitura:</b> um quer −20%, outro +10%: a distância entre eles é 30% do tempo original. Trabalhe em minutos.", ["2\\mathrm{h}50=170\\ \\mathrm{min}", "30\\%\\ \\mathrm{de}\\ 170=51"]], ["Resposta: 51 minutos (E).", []]], "E227801796": [["<b>Leitura:</b> quanto % o maior (24) passa a média.", ["\\frac{9+12+13+16+16+24}{6}=15", "\\frac{24}{15}=1{,}6"]], ["Resposta: 60% (B).", []]], "E227805890": [["<b>Leitura:</b> 20% sobre o tempo <b>já aumentado</b>. 1h40 = 100 min.", ["100\\times 1{,}15\\times 1{,}2=138\\ \\mathrm{min}", "138=2\\mathrm{h}\\,18\\mathrm{min}"]], ["Resposta: C.", []]], "E239063963": [["<b>Leitura:</b> aumento de 130% = multiplicar por 2,3. Para voltar, divida.", ["\\frac{4{,}90}{2{,}3}\\approx 2{,}13"]], ["Resposta: R$ 2,13 (E).", []]], "E252318035": [["<b>Leitura:</b> pedreiro = 40 dias × 200. Parte sobre o total.", ["40\\times 200=8000", "\\frac{8000}{20000}=40\\%"]], ["Resposta: 40% (D).", []]], "E252327348": [["<b>Leitura:</b> 1,5% de 8000 = 1% + metade de 1%.", ["80+40=120"]], ["Resposta: 120 (C).", []]], "E353504405": [["<b>Leitura:</b> só entram mulheres, então os <b>homens não mudam</b>: 200 − 74 = 126. No final eles são 45%.", ["0{,}45T=126", "T=280", "M=280-126=154", "154-126=28"]], ["Resposta: 28 (B).", []]], "E4000273703": [["<b>Leitura:</b> quanto % o álcool de B passa o de A (em relação a A). Tanques iguais: compare os teores.", ["\\frac{27{,}5}{25}=1{,}1"]], ["Resposta: 10% (A). (2,5 é a diferença em pontos, pegadinha.)", []]], "E4000710318": [["<b>Leitura:</b> 35% <b>das mulheres</b>, que são 60% do público.", ["60\\%\\ \\mathrm{de}\\ 1600=960", "35\\%\\ \\mathrm{de}\\ 960=336"]], ["Resposta: 336 (B).", []]], "E4000945347": [["<b>Leitura:</b> branco = b; colorido = 12% de b. Depois da compra: brancas b + 40, coloridas 0,12b + 70; brancas passam 586.", ["(b+40)-(0{,}12b+70)=586", "0{,}88b=616", "b=700", "740+154=894"]], ["Resposta: 894 (E).", []]], "E4001009690": [["<b>Leitura:</b> 6 pessoas são 4% do total.", ["T=6\\div 0{,}04=150", "30\\%\\ \\mathrm{de}\\ 150=45", "20\\%\\ \\mathrm{de}\\ 45=9"]], ["Resposta: 9 (B).", []]], "E4001088448": [["<b>Leitura:</b> porcentagem de porcentagem: superior 20%; não pública 40% deles; universidade particular = o que sobra de 40% + 30% (= 30%).", ["0{,}2\\times 0{,}4\\times 0{,}3=0{,}024", "0{,}024T=150", "T=6250"]], ["Sem superior:", ["80\\%\\ \\mathrm{de}\\ 6250=5000"]], ["Resposta: 5000 (C).", []]], "E4001096688": [["<b>Leitura:</b> 16,80 é o preço <b>depois</b> do aumento: não tire 12% dele; divida por 1,12.", ["\\frac{16{,}80}{1{,}12}=15", "16{,}80-15=1{,}80"]], ["Resposta: R$ 1,80 (C).", []]], "E4001900494": [["<b>Leitura:</b> aumentos seguidos multiplicam.", ["1{,}05\\times 1{,}08=1{,}134"]], ["Resposta: 13,4% (C).", []]], "E4002291175": [["<b>Leitura:</b> dois aumentos seguidos multiplicam; o total foi +11,3% (fator 1,113).", ["1{,}05\\times(1+i)=1{,}113", "1+i=\\frac{1{,}113}{1{,}05}=1{,}06"]], ["Resposta: x = 6 (C).", []]], "E549115779": [["<b>Leitura:</b> some as três frações e passe para %.", []], ["MMC de 5, 7 e 11 = 385.", ["\\frac15+\\frac27+\\frac{3}{11}=\\frac{77+110+105}{385}=\\frac{292}{385}", "\\frac{292}{385}\\approx 0{,}758"]], ["Resposta: cerca de 76% (D).", []]], "E552836561": [["<b>Leitura:</b> P1 = P com dois aumentos de 10%; a diferença é 84. Depois, desconto de 10% sobre P1.", ["1{,}1\\times 1{,}1\\,P=1{,}21P", "0{,}21P=84", "P=400", "P_1=484", "484\\times 0{,}9=435{,}60"]], ["Resposta: R$ 435,60 (E).", []]], "E62083588": [["<b>Leitura:</b> o 2º desconto é sobre o preço já com desconto.", ["0{,}6\\times 0{,}7=0{,}42"]], ["Paga 42%, então o desconto é 58%.", []], ["Resposta: 58% (C).", []]], "E62090260": [["<b>Leitura:</b> entrada 80% → as duas parcelas são os 20% restantes.", ["20\\%=2\\times 600=1200"]], ["80% é 4 vezes 20%:", ["4\\times 1200=4800"]], ["Resposta: R$ 4.800 (A).", []]], "E62090414": [["<b>Leitura:</b> mesma quantia, preço 20% menor. Pede quantas latas <b>a mais</b>.", ["16\\times 5=80", "5\\times 0{,}8=4", "80\\div 4=20", "20-16=4"]], ["Resposta: 4 a mais (B).", []]], "E62092992": [["<b>Leitura:</b> calcule homens e mulheres separados.", []], ["Homens 90, mulheres 60.", ["20\\%\\ \\mathrm{de}\\ 90+15\\%\\ \\mathrm{de}\\ 60=18+9=27"]], ["Resposta: 27 (A).", []]], "E62096707": [["<b>Leitura:</b> variação negativa = quanto caiu sobre o valor <b>inicial</b> (janeiro).", ["\\frac{50{,}05-47{,}75}{50{,}05}=\\frac{2{,}30}{50{,}05}\\approx 4{,}595\\%"]], ["Resposta: entre 4,5% e 4,6% (B).", []]], "E62121055": [["<b>Leitura:</b> 0,38% de 1000. 1% de 1000 = 10.", ["0{,}38\\times 10=3{,}80"]], ["Resposta: R$ 3,80 (D).", []]], "E62129868": [["<b>Leitura:</b> 3.500 já é o salário <b>com</b> o aumento de 40% (fator 1,4).", ["3500\\div 1{,}4=2500"]], ["Resposta: R$ 2.500 (D).", []]], "LDI-mat-14.7-1": [["<b>Leitura:</b> duas quedas seguidas e depois compara com a meta (110).", ["260\\times 0{,}6\\times 0{,}8=124{,}8", "124{,}8-110=14{,}8"]], ["Ficou acima da meta.", []], ["Resposta: 14,8 mg/dL superior (D).", []]], "LDI-mat-14.7-2": [["<b>Leitura:</b> soma dos preços x + 0,8x, depois +25%.", ["1{,}25\\times 1{,}8x=270", "2{,}25x=270", "x=120"]], ["Resposta: R$ 120 (E).", []]], "E1103579589": [["<b>Leitura:</b> diretamente proporcional = quem pôs mais ganha mais, na mesma razão. Método do K.", ["13K+14K+22K=7350", "K=150", "13\\times 150=1950"]], ["Resposta: R$ 1.950 (A).", []]], "E1185955524": [["<b>Leitura:</b> “formam uma proporção” = 1º/2º = 3º/4º.", ["\\frac{0{,}6}{1{,}6}=\\frac{0{,}3}{k}", "k=0{,}8"]], ["Resposta: 0,8 (A).", []]], "E1480862585": [["<b>Leitura:</b> inversamente proporcionais a 10, 20 e 50 → proporcionais a 1/10, 1/20, 1/50. Multiplicando por 100: 10, 5 e 2.", ["10K+5K+2K=272", "K=16"]], ["Cédulas: 160, 80 e 32.", ["160\\times10+80\\times20+32\\times50=4800"]], ["Resposta: R$ 4.800 (E).", []]], "E2194745016": [["<b>Leitura:</b> não casados/casados = 3/4 → 3K e 4K.", ["4K-3K=3", "K=3", "7K=21"]], ["Resposta: 21 (B).", []]], "E2341262846": [["<b>Leitura:</b> cada um recebe proporcional à idade. Os dois que recebem menos são os mais novos.", []], ["O 3º recebe:", ["750-225-240=285"]], ["Ele recebe mais, então é o mais velho. Os outros dois somam 31 anos:", ["\\frac{225+240}{31}=15\\ \\mathrm{reais\\ por\\ ano}", "285\\div 15=19"]], ["Resposta: 19 (C).", []]], "E235546782": [["<b>Leitura:</b> partes proporcionais a 2, 3 e 6.", ["2K+3K+6K=330", "K=30", "2K=60"]], ["Resposta: R$ 60 (C).", []]], "E4000156744": [["<b>Leitura:</b> torneiras juntas: some a <b>fração do tanque por hora</b> de cada uma.", ["\\frac19+\\frac1{12}+\\frac1t=\\frac14", "\\frac1t=\\frac{9-4-3}{36}=\\frac{1}{18}"]], ["Resposta: 18 horas (B).", []]], "E4000606848": [["<b>Leitura:</b> as máquinas têm o mesmo ritmo (r peças por minuto). X fez 820 em t minutos; Y trabalhou t + 90; Z, 6h50 = 410 min.", ["820+(820+90r)+410r=2640", "500r=1000", "r=2", "410\\times 2=820"]], ["Resposta: 820 (B).", []]], "E4000737737": [["<b>Leitura:</b> 1 superior para 4 médio → K e 4K.", ["5K=160", "K=32", "4K-K=96"]], ["Resposta: 96 (C).", []]], "E4000945351": [["<b>Leitura:</b> livros proporcionais a alunos. A maior recebe 448; a de 328 alunos recebe 140 a menos que a segunda.", []], ["Segunda = y, menor = y − 140:", ["448+y+(y-140)=1036", "y=364"]], ["A de 328 alunos recebe 224. Total de alunos pela mesma razão:", ["\\frac{x}{1036}=\\frac{328}{224}", "x=1517"]], ["Resposta: 1517 (B).", []]], "E4001073125": [["<b>Leitura:</b> direta: L ÷ M = constante. Inversa: M × N = constante.", ["K_1=\\frac{60}{4}=15", "K_2=4\\times 18=72"]], ["Com L = 45:", ["M=\\frac{45}{15}=3", "N=\\frac{72}{3}=24", "3+24=27"]], ["Resposta: 27 (C).", []]], "E4001074846": [["<b>Leitura:</b> razão 1,4 = 7/5. Depois a razão vira 1 (quantidades iguais).", ["12K=420", "K=35"]], ["Homens 245, mulheres 175. Saem 20 homens: 225; mulheres passam a 225.", ["450-420=30"]], ["Resposta: 30 (B).", []]], "E4001115442": [["<b>Leitura:</b> atravessar <b>completamente</b> = percorrer túnel + o próprio trem (L).", ["\\frac{85+L}{5}=\\frac{160+L}{8}", "680+8L=800+5L", "L=40"]], ["Resposta: 40 m (C).", []]], "E4001181452": [["<b>Leitura:</b> partes proporcionais à idade. Bia = b anos, Cléo = b + 3.", ["\\frac{8700}{b}=\\frac{30000}{39+b+b+3}", "17400b+365400=30000b", "b=29"]], ["Cada ano vale 8700 ÷ 29 = 300. Ana (39) − Cléo (32) = 7 anos.", ["7\\times 300=2100"]], ["Resposta: R$ 2.100 (E).", []]], "E4001228915": [["<b>Leitura:</b> rendimento proporcional ao aplicado.", ["K=\\frac{850}{800+1200+1400}=0{,}25", "(1400-1200)\\times 0{,}25=50"]], ["Resposta: R$ 50 (E).", []]], "E4001232876": [["<b>Leitura:</b> Bianca = média de 15 e 9 = 12 anos.", ["15K+12K+9K=12000", "36K=12000", "(15-12)K=\\frac{3\\times12000}{36}=1000"]], ["Resposta: R$ 1.000 (B).", []]], "E4001246700": [["<b>Leitura:</b> o javali foge <b>do</b> tigre (mesmo sentido da perseguição). Distância entre eles: 1000 m; o tigre ganha 20 m por segundo.", ["t=\\frac{1000}{30-10}=50\\ \\mathrm{s}", "10\\times 50=500"]], ["Resposta: 500 m (C).", []]], "E4001262383": [["<b>Leitura:</b> mais velocidade → mais voltas no mesmo tempo: direta.", ["\\frac{45}{100}=\\frac{x}{180}", "x=81"]], ["Resposta: 81 (E).", []]], "E4001332485": [["<b>Leitura:</b> <b>inversamente</b> proporcional aos gastos (3 e 5) → A leva a parte 5 e B a parte 3.", ["5K+3K=832", "K=104", "A=5\\times104=520"]], ["Resposta: R$ 520 mil (D).", []]], "E4001334790": [["<b>Leitura:</b> 750 foi dividido por 3,6 e 5,4 (milhões). O erro: 0,45 da menor foi parar na maior. Refaça.", []], ["Antes, a maior recebeu:", ["750\\times\\frac{5{,}4}{9}=450"]], ["Certo: 5,4 − 0,45 = 4,95 (e a outra 4,05).", ["750\\times\\frac{4{,}95}{9}=412{,}5", "450-412{,}5=37{,}5\\ \\mathrm{mil}"]], ["Resposta: R$ 37.500 (B).", []]], "E4001356413": [["<b>Leitura:</b> razão 6/19 em 200 pessoas. Depois, 12 passaram do grupo “sem filho” para “com filho”.", ["25K=200", "K=8", "48\\ \\mathrm{e}\\ 152", "\\frac{48-12}{152+12}=\\frac{36}{164}=\\frac{9}{41}"]], ["Resposta: 9/41 (C).", []]], "E4001473981": [["<b>Leitura:</b> diretamente proporcionais = a razão entre os termos é sempre a mesma.", ["\\frac63=2", "X=2\\times4=8", "Y=2\\times5=10", "8+10=18"]], ["Resposta: 18 (B).", []]], "E4001473991": [["<b>Leitura:</b> 9 + 1 + 3 + 4 = 17 cotas.", ["263500\\div17=15500", "3\\times15500=46500"]], ["Resposta: 46.500 (C).", []]], "E4001479016": [["<b>Leitura:</b> 2 médicos para 13 enfermeiros → 2K e 13K.", ["15K=105", "K=7"]], ["Médicos 14, enfermeiros 91. Depois da contratação:", ["\\frac{14+3}{91+11}=\\frac{17}{102}=\\frac16"]], ["Resposta: 1/6 (E).", []]], "E4001485766": [["<b>Leitura:</b> verba proporcional a 14 e 11 máquinas. A diferença vale 3 partes.", ["25K=200", "K=8", "(14-11)\\times8=24"]], ["Resposta: R$ 24 mil (B).", []]], "E4001509488": [["<b>Leitura:</b> total depois = 120 + 200 + 160 = 480, na razão 2/3 (mensal/rotativa).", ["5K=480", "K=96", "\\mathrm{rotativas}=3K=288", "288-200=88"]], ["Resposta: 88 (E).", []]], "E4001779808": [["<b>Leitura:</b> duas razões com o 2º ano em comum: iguale o 2º a 8K.", ["2^\\circ=8K", "3^\\circ=5K", "1^\\circ=14K", "8K-5K=27", "K=9", "14K-(8K+5K)=K=9"]], ["Resposta: 9 (C).", []]], "E4001900420": [["<b>Leitura:</b> comprimento/largura = 7/3 → 7K e 3K.", ["7K-3K=120", "K=30", "3K=90"]], ["Resposta: 90 cm (E).", []]], "E4001900425": [["<b>Leitura:</b> partes proporcionais aos tempos: 40 min e 64 min → 5 e 8.", ["13K=520", "K=40", "(8-5)\\times40=120"]], ["Resposta: 120 litros (B).", []]], "E4002035646": [["<b>Leitura:</b> lucros 156 e 52 → capitais na razão 3 para 1.", ["3K-K=7850", "K=3925", "4K=15700"]], ["Resposta: R$ 15.700 (A).", []]], "E46239161": [["<b>Leitura:</b> (A − B) dividido por B.", ["\\frac{30-6}{6}=4"]], ["Resposta: 4 (A).", []]], "E469922568": [["<b>Leitura:</b> A/B = 3 → faça B = 1 e A = 3.", ["\\frac{2A-B}{2A}=\\frac{6-1}{6}=\\frac56"]], ["Resposta: 5/6 (E).", []]], "E62095741": [["<b>Leitura:</b> parte da A = 80 sobre a soma dos números.", ["\\frac{80}{80+60+30+30}=\\frac{80}{200}=40\\%"]], ["Resposta: 40% (D).", []]], "E992049515": [["<b>Leitura:</b> 2 e 3 anos → 2K e 3K. A diferença é 1 parte.", ["5K=7500", "K=1500"]], ["Resposta: R$ 1.500 (D).", []]], "LDI-mat-12.4-1": [["<b>Leitura:</b> 3 resgates para cada 1 preso → 3K e K.", ["4K=36", "K=9", "3K=27"]], ["Resposta: 27 (A).", []]], "LDI-mat-12.4-4": [["<b>Leitura:</b> mais de 1 ano : até 1 ano = 4 : 7. Os comprados são novos, só aumentam o 2º grupo.", ["11K=44", "K=4", "16\\ \\mathrm{e}\\ 28"]], ["Para ficar 1 : 2, o 2º grupo tem de ser 32.", ["32-28=4"]], ["Resposta: 4 (B).", []]], "LDI-mat-12.4-5": [["<b>Leitura:</b> Cédulas/cartão era 3/2 → cédulas 3/5 do total; no fim, 18/17 → 18/35. O total não mudou, e 54 saíram das cédulas.", ["\\left(\\frac35-\\frac{18}{35}\\right)T=54", "\\frac{3}{35}T=54\\ ;\\ T=630", "\\frac{18}{35}\\times630=324"]], ["Resposta: 324 (C).", []]], "LDI-mat-12.4-7": [["<b>Leitura:</b> Mesmo total de parafusos nos dois pedidos. A razão entre parafusos por pacote sumiu do enunciado; pelo comentário do material, cada pacote de B leva 72.", ["30\\times48=1440", "1440\\div72=20"]], ["Resposta: 20 (B).", []]], "LDI-mat-12.6-1": [["<b>Leitura:</b> Etanol proporcional à gasolina (80 L e 100 L). Os nomes dos tanques sumiram do texto: os 120 L de etanol estão no de 80 L e pede-se o total do outro.", ["\\frac{120}{80}=\\frac{x}{100}\\ ;\\ x=150", "100+150=250"]], ["Resposta: 250 litros (E).", []]], "LDI-mat-12.6-2": [["<b>Leitura:</b> 26 kg divididos proporcionalmente a 30 e 22 kg. Pede a diferença.", ["30K+22K=26\\ ;\\ K=0{,}5", "(30-22)\\times0{,}5=4"]], ["Resposta: 4 kg (B).", []]], "E4000945388": [["<b>Leitura:</b> O total de transportes não muda: 5 pessoas × 168. Com 20 pessoas, 6 transportes por dia cada.", ["5\\times168=840", "20\\times6=120", "840\\div120=7"]], ["Resposta: 7 dias (C).", []]], "E4001030215": [["<b>Leitura:</b> 3600 m² com <b>duas</b> demãos = 7200 m². Galão de 3,6 L cobre 80 m²; lata de 18 L = 5 galões.", ["5\\times80=400\\ \\mathrm{m^2\\ por\\ lata}", "7200\\div400=18"]], ["Resposta: 18 latas (C).", []]], "E4001334466": [["<b>Leitura:</b> Menos prensas → mais tempo: inversa, multiplica.", ["4\\times6{,}5=26=3\\times t", "t=8{,}666\\ldots\\ \\mathrm{h}=8\\mathrm{h}40"]], ["Resposta: 8h40 (B).", []]], "E4001557574": [["<b>Leitura:</b> Mais médicos → mais pacientes: direta.", ["\\frac{54}{4}=\\frac{x}{6}\\ ;\\ x=81"]], ["Resposta: 81 (E).", []]], "E4001571309": [["<b>Leitura:</b> Passe os ritmos para folhetos por minuto. A trabalha 25 min sozinha, depois A e B juntas.", ["A=18/\\mathrm{min}\\ ;\\ B=32/\\mathrm{min}", "25\\times18=450\\ ;\\ 5000-450=4550", "4550\\div50=91", "25+91=116\\ \\mathrm{min}=1\\mathrm{h}56"]], ["Resposta: 1h56 (D).", []]], "E4001900418": [["<b>Leitura:</b> Mais máquinas → o combustível dura menos: inversa.", ["8\\times20=10\\times d\\ ;\\ d=16"]], ["Resposta: 16 dias (C).", []]], "E4002413143": [["<b>Leitura:</b> Menos impressoras → mais tempo: inversa.", ["4\\times5=3\\times t", "t=\\frac{20}{3}\\mathrm{h}=6\\mathrm{h}40"]], ["Resposta: 6h40 (D).", []]], "E4002459761": [["<b>Leitura:</b> Menos máquinas → mais tempo. 2h20 = 140 min.", ["3\\times140=2\\times t\\ ;\\ t=210\\ \\mathrm{min}=3\\mathrm{h}30"]], ["Resposta: 3h30 (D).", []]], "E4002653749": [["<b>Leitura:</b> Direta: dose ÷ peso é constante.", ["58\\div10=5{,}8", "5{,}8\\times0{,}25=1{,}45"]], ["Resposta: 1,45 mL (C).", []]], "E4002653750": [["<b>Leitura:</b> 3h20 = 200 min; 50 min a menos = 150 min. Menos tempo → mais pessoas: inversa. Pede quantas <b>a mais</b>.", ["12\\times200=150\\times p\\ ;\\ p=16", "16-12=4"]], ["Resposta: 4 (B).", []]], "LDI-mat-13.2-1": [["<b>Leitura:</b> Consumo proporcional ao tempo.", ["0{,}048\\div3=0{,}016", "0{,}016\\times8{,}5=0{,}136"]], ["Resposta: 0,136 kWh (A).", []]], "LDI-mat-13.2-2": [["<b>Leitura:</b> Saídas e tempo são inversos: a razão dos tempos é o contrário da razão das saídas.", ["2\\,t_2=3\\,t_3", "\\frac{t_2}{t_3}=\\frac32=1{,}5"]], ["Resposta: 1,5 (A).", []]], "LDI-mat-13.2-3": [["<b>Leitura:</b> Ritmo de Y = ritmo das duas − ritmo de X (peças por minuto).", ["\\frac{120}{21}-\\frac{120}{35}=\\frac{40-24}{7}=\\frac{16}{7}", "1920\\div\\frac{16}{7}=840\\ \\mathrm{min}=14\\ \\mathrm{h}"]], ["Resposta: 14 horas (D).", []]], "LDI-mat-13.2-4": [["<b>Leitura:</b> Direta: 48 folhetos em 3 min.", ["48\\div3=16/\\mathrm{min}", "2400\\div16=150\\ \\mathrm{min}=2\\mathrm{h}30"]], ["Resposta: 2h30 (B).", []]], "LDI-mat-13.2-5": [["<b>Leitura:</b> 45 L são 15 vezes 3 L.", ["15\\times40=600\\ \\mathrm{s}=10\\ \\mathrm{min}"]], ["Resposta: 10 minutos (E).", []]], "LDI-mat-13.2-6": [["<b>Leitura:</b> Perda igual por ano: de 2010 (novo, 18.200) a 2015 (16.500). Pede 2022, 7 anos depois de 2015.", ["(18200-16500)\\div5=340", "16500-7\\times340=14120"]], ["Resposta: R$ 14.120 (B).", []]], "E1335829013": [["<b>Leitura:</b> 2 L = 2000 mL. Tire 4 copos de 270.", ["2000-4\\times270=920\\ \\mathrm{mL}=0{,}92\\ \\mathrm{L}"]], ["Resposta: 0,92 litro (C).", []]], "E1439082756": [["<b>Leitura:</b> Mesma unidade: 750 mL = 0,75 L.", ["8\\times150=1200", "1200\\div0{,}75=1600"]], ["Resposta: 1600 (E).", []]], "E1439699985": [["<b>Leitura:</b> Passe tudo para minutos, some e divida por 5.", ["40+50+75+87+108=360", "360\\div5=72\\ \\mathrm{min}=1\\mathrm{h}12"]], ["Resposta: 1h12 (B).", []]], "E1441845586": [["<b>Leitura:</b> Diferença de tempos, em minutos.", ["136-94=42"]], ["Resposta: 42 min (A).", []]], "E1441941896": [["<b>Leitura:</b> 30 L = 30000 mL.", ["30000\\div750=40"]], ["Resposta: 40 (B).", []]], "E1478983100": [["<b>Leitura:</b> 10 aparelhos × 25 min.", ["250\\ \\mathrm{min}=4\\mathrm{h}10"]], ["Resposta: 4h10 (B).", []]], "E1480213975": [["<b>Leitura:</b> 1 m³ = 1.000.000 cm³; depois g para kg.", ["1000000\\times1{,}4=1400000\\ \\mathrm{g}", "=1400\\ \\mathrm{kg}"]], ["Resposta: 1400 kg (D).", []]], "E1496544546": [["<b>Leitura:</b> Tomás = Daniela + 22min10s. Depois compare com Mário.", ["1\\mathrm{h}47\\mathrm{m}24+22\\mathrm{m}10=2\\mathrm{h}09\\mathrm{m}34", "2\\mathrm{h}09\\mathrm{m}34-1\\mathrm{h}53\\mathrm{m}17=16\\mathrm{m}17"]], ["Resposta: 16min17s depois de Mário (A).", []]], "E1499430761": [["<b>Leitura:</b> 400 min = 6h40.", ["14\\mathrm{h}35+6\\mathrm{h}40=21\\mathrm{h}15"]], ["Resposta: 21h15 (D).", []]], "E1503069709": [["<b>Leitura:</b> Conte até a meia-noite e some o resto.", ["24\\mathrm{h}00-19\\mathrm{h}39=4\\mathrm{h}21", "4\\mathrm{h}21+6\\mathrm{h}07=10\\mathrm{h}28"]], ["Resposta: 10h28 (B).", []]], "E1509914342": [["<b>Leitura:</b> 7 m 20 cm = 720 cm.", ["720\\div3=240\\ \\mathrm{cm}"]], ["Resposta: 2 m 40 cm (A).", []]], "E1534241548": [["<b>Leitura:</b> Total 7h30 = 1ª parte + parada + 2ª parte. Em minutos.", ["450-225-35=190\\ \\mathrm{min}=3\\mathrm{h}10"]], ["Resposta: 3h10 (D).", []]], "E1664290325": [["<b>Leitura:</b> Só horas <b>inteiras</b> são pagas.", ["500\\div60=8\\ \\mathrm{h\\ e\\ sobram\\ }20\\ \\mathrm{min}", "8\\times54=432"]], ["Resposta: R$ 432 (C).", []]], "E191338166": [["<b>Leitura:</b> Quantas placas de 0,2 m cabem em cada lado.", ["6\\div0{,}2=30\\ ;\\ 4\\div0{,}2=20", "30\\times20=600"]], ["Resposta: 600 (E).", []]], "E2034649422": [["<b>Leitura:</b> 1 hectare = 100 × 100 = 10.000 m².", ["3\\times24200=72600", "7{,}5\\times10000=75000", "75000-72600=2400"]], ["Resposta: 2.400 (B).", []]], "E2138055979": [["<b>Leitura:</b> De 12h10 a 14h34 são 144 min = espera de Antônio (x) + espera de Bruno (2x).", ["3x=144\\ ;\\ x=48", "12\\mathrm{h}10+48=12\\mathrm{h}58"]], ["Resposta: 12h58 (C).", []]], "E2281263898": [["<b>Leitura:</b> Toneladas para kg.", ["40000\\div25=1600"]], ["Resposta: 1600 (D).", []]], "E2288365030": [["<b>Leitura:</b> 1 L = 1000 cm³.", ["3600\\div200=18"]], ["Resposta: 18 vezes (B).", []]], "E2348604862": [["<b>Leitura:</b> 2min45s = 2,75 min.", ["100\\times2{,}75=275\\ \\mathrm{min}=4\\mathrm{h}35"]], ["Resposta: 4h35 (E).", []]], "E257571224": [["<b>Leitura:</b> 3 aulas de 70 min mais 15 e 25 min de intervalo.", ["210+40=250\\ \\mathrm{min}=4\\mathrm{h}10", "7\\mathrm{h}30+4\\mathrm{h}10=11\\mathrm{h}40"]], ["Resposta: 11h40 (C).", []]], "E257603232": [["<b>Leitura:</b> 2,7 L = 2700 mL; quantos copos de 150 mL.", ["2700\\div150=18", "18\\times2=36"]], ["Resposta: 36 (D).", []]], "E259983219": [["<b>Leitura:</b> Some 5h20 ao início.", ["7\\mathrm{h}45+5\\mathrm{h}20=13\\mathrm{h}05"]], ["Resposta: 13h05 (D).", []]], "E274511735": [["<b>Leitura:</b> Some em centímetros.", ["767+825+748=2340\\ \\mathrm{cm}=23{,}40\\ \\mathrm{m}"]], ["Resposta: 23 m 40 cm (D).", []]], "E274534403": [["<b>Leitura:</b> Média: tudo em minutos, somar e dividir por 5.", ["80+105+55+65+130=435", "435\\div5=87=1\\mathrm{h}27"]], ["Resposta: 1h27 (A).", []]], "E4000068567": [["<b>Leitura:</b> Ida menos volta.", ["8\\mathrm{h}14-6\\mathrm{h}48=1\\mathrm{h}26"]], ["Resposta: 1h26 (A).", []]], "E4000092157": [["<b>Leitura:</b> Carla = 18h48 + 27 min. Teste as frases.", ["18\\mathrm{h}48+27=19\\mathrm{h}15", "19\\mathrm{h}15-19\\mathrm{h}12=3\\ \\mathrm{min}"]], ["Resposta: Daniela chegou 3 min antes de Carla (E).", []]], "E4000121394": [["<b>Leitura:</b> 3,28 h <b>não</b> é 3h28: o 0,28 é fração de hora.", ["0{,}28\\times60=16{,}8\\ \\mathrm{min}=16\\ \\mathrm{min}\\ 48\\ \\mathrm{s}", "19\\mathrm{h}-3\\mathrm{h}16\\mathrm{m}48=15\\mathrm{h}43\\mathrm{m}12"]], ["Resposta: 15h43min12s (C).", []]], "E4000490114": [["<b>Leitura:</b> Até a meia-noite e depois até nascer.", ["24\\mathrm{h}-17\\mathrm{h}31=6\\mathrm{h}29", "6\\mathrm{h}29+7\\mathrm{h}05=13\\mathrm{h}34"]], ["Resposta: 13h34 (D).", []]], "E4000760030": [["<b>Leitura:</b> 1 L = 1000 cm³.", ["4500\\div1000=4{,}5"]], ["Resposta: 4,5 (D).", []]], "E4000760036": [["<b>Leitura:</b> 45 centésimos de polegada, resposta em mm.", ["0{,}45\\times2{,}54=1{,}143\\ \\mathrm{cm}\\approx11{,}4\\ \\mathrm{mm}"]], ["Resposta: 11,4 mm (C).", []]], "E4000760286": [["<b>Leitura:</b> O dia é o mesmo: lá tem 20×100 = 2000 minutos, aqui 1440. Regra de três.", ["7\\mathrm{H}75=775", "\\frac{775}{2000}\\times1440=558\\ \\mathrm{min}=9\\mathrm{h}18"]], ["Resposta: 9h18 (C).", []]], "E4000918072": [["<b>Leitura:</b> Calcule as duas áreas e converta a diferença em hectare.", ["17\\times27000-18\\times24000=27000\\ \\mathrm{m^2}", "27000\\div10000=2{,}7"]], ["Resposta: 2,7 hectares (D).", []]], "E4000943042": [["<b>Leitura:</b> 1min32s = 92 s.", ["75\\times92=6900\\ \\mathrm{s}=115\\ \\mathrm{min}=1\\mathrm{h}55"]], ["Resposta: 1h55 (E).", []]], "E4000957082": [["<b>Leitura:</b> 8,5 palmos de 26 cm.", ["8{,}5\\times26=221\\ \\mathrm{cm}"]], ["Resposta: cerca de 2 m 20 cm (C).", []]], "E4001011951": [["<b>Leitura:</b> 1 ano = 365 dias; atraso total e volta no relógio.", ["365\\times2=730\\ \\mathrm{min}=12\\mathrm{h}10", "24\\mathrm{h}00-12\\mathrm{h}10=11\\mathrm{h}50"]], ["Resposta: 11h50 (A).", []]], "E4001173653": [["<b>Leitura:</b> Vá convertendo: jardas → pés → polegadas → cm → m.", ["10\\times3\\times12=360\\ \\mathrm{pol}", "360\\times2{,}54=914{,}4\\ \\mathrm{cm}\\approx9{,}14\\ \\mathrm{m}"]], ["Resposta: 9,14 (B).", []]], "E4001465866": [["<b>Leitura:</b> 5 L = 5000 mL.", ["5000\\div300\\approx16{,}7\\ \\Rightarrow\\ 17"]], ["Resposta: 17 (B).", []]], "E4001465874": [["<b>Leitura:</b> 1 L = 1000 cm³.", ["23500\\div1000=23{,}5"]], ["Resposta: 23,5 (C).", []]], "E4001579385": [["<b>Leitura:</b> 3 × 6 episódios de 42 min.", ["18\\times42=756\\ \\mathrm{min}=12\\mathrm{h}36"]], ["Resposta: 12h36 (B).", []]], "E4001625593": [["<b>Leitura:</b> 25 min por dia, abril tem 30 dias.", ["25\\times30=750\\ \\mathrm{min}", "750=12\\mathrm{h}30"]], ["Resposta: 12h30 (C).", []]], "E4001698375": [["<b>Leitura:</b> peta = 2⁵⁰ = (2¹⁰)⁵, e a questão manda usar 2¹⁰ ≈ 10³.", ["2^{50}\\approx(10^3)^5=10^{15}", "24\\times10^{15}=2{,}4\\times10^{16}"]], ["10¹⁶ já tem 17 algarismos.", []], ["Resposta: 17 (C).", []]], "E4001698378": [["<b>Leitura:</b> passe para segundos.", ["135\\times24=3240\\ \\mathrm{s}=54\\ \\mathrm{min}"]], ["Resposta: 54 min (E).", []]], "E4001698436": [["<b>Leitura:</b> 1 litro = 1000 cm³.", ["8\\times8\\times15=960\\ \\mathrm{cm^3}=0{,}96\\ \\mathrm{L}"]], ["Resposta: 0,96 (D).", []]], "E4001835739": [["<b>Leitura:</b> 33 min divididos por 9 voltas; o resto vira segundos.", ["33\\times60=1980\\ \\mathrm{s}", "1980\\div9=220\\ \\mathrm{s}=3\\mathrm{min}\\,40\\mathrm{s}"]], ["Resposta: C.", []]], "LDI-mat-10.4-1": [["<b>Leitura:</b> dois períodos dentro da fábrica; o almoço não conta.", ["12\\mathrm{h}08-7\\mathrm{h}56=4\\mathrm{h}12", "17\\mathrm{h}42-13\\mathrm{h}16=4\\mathrm{h}26", "4\\mathrm{h}12+4\\mathrm{h}26=8\\mathrm{h}38"]], ["Resposta: 8h38 (E).", []]], "LDI-mat-10.4-2": [["<b>Leitura:</b> some os atrasos em minutos e converta.", ["22+38+45+12+28+33+40=218", "218=3\\times60+38"]], ["Resposta: 3h38 (E).", []]], "LDI-mat-10.4-3": [["<b>Leitura:</b> um dia tem 24 × 3600 segundos.", ["24\\times3600=86400", "1000000\\div86400\\approx11{,}6\\ \\mathrm{dias}"]], ["Resposta: mais de dez e menos de doze dias (D).", []]]};
+
+</script>
+<script>
 /* Pares "termo → significado". Fontes: C:\work\decoreba.py, os PDFs "Decoreba - *" e os comentários das questões.
    O jogo só mostra os assuntos que estão em dados/vistos.json. */
 window.DECOREBA = (() => {
@@ -35585,7 +35613,7 @@ const A = (() => {
   }
 
   const assinatura = h => JSON.stringify([
-    h.respostas.map(r => r.id + ':' + (r.motivo || '')).sort(),
+    h.respostas.filter(r => !r.branco).map(r => r.id + ':' + (r.motivo || '')).sort(),
     h.sessoes.map(s => s.id + ':' + (s.fim || '') + ':' + s.qids.length).sort(),
     (h.decoreba || []).map(d => d.id).sort(),
     (h.reportes || []).map(d => d.id).sort()]);
@@ -35962,7 +35990,7 @@ const Formulas = (() => {
 
   /* Vazio quando está desligado, fora de Matemática ou com tudo decorado. */
   function painel(q) {
-    if (!vale(q) || !ligada()) return '';
+    if (!vale(q)) return '';
     const todas = DADOS.porAssunto[q.a] || [], fora = decoradas();
     if (!todas.length) return '<aside class="formulas"><p class="mut">Seu PDF não tem fórmula para este assunto.</p></aside>';
     const ids = todas.filter(id => !fora.includes(id));
@@ -36040,7 +36068,7 @@ function telaResultado() {
   if (!sessao) return topo('historico') + '<main><div class="parte">Sessão não encontrada.</div></main>';
   const resp = h.respostas.filter(r => r.sessao === sessao.id);
   const r = N.resumo(resp), sim = sessao.modo === 'simulado';
-  const sitCartoes = N.SIT.filter(s => s.id !== 'branco' || sim).map(s => `<div class="stat"><span class="mut">${s.nome[0].toUpperCase() + s.nome.slice(1)}</span><b>${r[s.id]}</b></div>`).join('');
+  const sitCartoes = N.SIT.filter(s => s.id !== 'branco').map(s => `<div class="stat"><span class="mut">${s.nome[0].toUpperCase() + s.nome.slice(1)}</span><b>${r[s.id]}</b></div>`).join('');
 
   let blocos = '';
   if (sim && !sessao.proprio) {
@@ -36057,7 +36085,7 @@ function telaResultado() {
 
   const item = ([x, num], aberta) => {
     const q = porId.get(x.qid), sit = N.SIT.find(s => s.id === N.situacao(x)), d = N.disc(x.disciplina);
-    const cab = `<summary><b>${num}</b><span><span class="ponto-cor" style="background:${d.cor}"></span>${esc(d.curto)} · ${esc(x.assunto)}</span><span class="sp"></span><span>marcou <b>${x.marcada || '—'}</b></span><span>gabarito <b>${x.gabarito}</b></span><span class="sel-sit">${sit.nome}${sit.id === 'acerto' && x.chutei ? ' (chute)' : ''}</span><span class="n">${mmss(x.tempo)}</span></summary>`;
+    const cab = `<summary><b>${num}</b><span><span class="ponto-cor" style="background:${d.cor}"></span>${esc(d.curto)} · ${esc(x.assunto)}</span><span class="sp"></span><span>marcou <b>${x.marcada || '—'}</b></span><span>gabarito <b>${x.gabarito}</b></span><span class="sel-sit">${sit.nome}${sit.id === 'acerto' && x.chutei ? ' (chute)' : ''}${x.ajuda ? ' (com ajuda)' : ''}</span><span class="n">${mmss(x.tempo)}</span></summary>`;
     const corpo = q ? `${identificacao(q)}${enunciado(q)}${alternativas(q, { marcada: x.marcada, correcao: true })}${comentario(q, x.marcada)}` : '<p class="mut">Esta questão não está mais no banco.</p>';
     return `<div class="questao-feita" style="--d:${d.cor}"><details id="d-${x.id}" ${aberta ? 'open' : ''}>${cab}<div class="detalhe">${corpo}</div></details>${aberta ? `<div class="linha motivo-linha"><span class="mut">Motivo do erro:</span>${botoesMotivo(x)}</div>` : ''}</div>`;
   };
@@ -36069,7 +36097,7 @@ function telaResultado() {
     <section class="placar"><div><span class="mut">Aproveitamento</span><b class="aprov">${r.pct}%</b></div>
       <div><span class="mut">Acertos</span><b class="boa">${r.acerto}</b></div><div><span class="mut">Erros</span><b class="ruim">${r.n - r.acerto}</b></div>
       <div><span class="mut">Tempo</span><b>${mmss(sessao.tempoTotal)}</b></div></section>
-    <p class="mut">${r.acerto} ${r.acerto === 1 ? 'acerto' : 'acertos'} em ${r.n} ${sim ? 'questões; em branco conta como erro' : 'respondidas'}${faltaram > 0 ? ` · ${faltaram} ficaram sem responder e não contam` : ''} · “não sei” conta como erro${r.duvida ? ` · ${r.duvida} ${r.duvida === 1 ? 'acerto foi' : 'acertos foram'} no chute` : ''}.</p>
+    <p class="mut">${r.acerto} ${r.acerto === 1 ? 'acerto' : 'acertos'} em ${r.n} respondidas${faltaram > 0 ? ` · ${faltaram} ficaram sem responder e não contam` : ''} · “não sei” conta como erro${r.duvida ? ` · ${r.duvida} ${r.duvida === 1 ? 'acerto foi' : 'acertos foram'} no chute` : ''}.</p>
     <div class="parte"><h2 class="ruim">Erradas, comentadas (${erradas.length})</h2>${erradas.map(x => item(x, true)).join('') || '<p class="mut">Nenhum erro nesta sessão.</p>'}</div>
     <div class="parte"><h2 class="boa">Certas (${certas.length})</h2>${certas.length ? '<p class="mut">Toque na linha para ver a questão e o comentário.</p>' : '<p class="mut">Nenhum acerto nesta sessão.</p>'}${certas.map(x => item(x, false)).join('')}</div>
     <div class="grade4">${cartao('Média por questão', mmss(r.media), 'referência 3:00' + (r.media > 180 ? ' · acima ▲' : ''))}${cartao('Tempo pausado', mmss(sessao.tempoPausado), `${sessao.pausas} pausa(s), fora da contagem`)}
@@ -36166,16 +36194,17 @@ function telaDisciplina() {
   const motivos = [['conteudo', 'conteúdo'], ['atencao', 'atenção'], ['tempo', 'tempo'], [null, 'não informado']]
     .map(([k, t]) => [t, resp.filter(q => N.situacao(q) !== 'acerto' && q.motivo === k).length]).filter(m => m[1]);
 
-  const erradas = ultimosErros(resp);
+  const todasDisc = A.estado.h.respostas.filter(r => r.disciplina === nome), erradas = ultimosErros(todasDisc);
   const rever = erradas.map(itemErro).join('');
   return topo('disciplina', nome) + `<main><h1 class="titulo-disc" style="border-color:${d.cor};color:${d.cor}">${esc(d.curto)}</h1>
     ${fazer}
     <div class="grade4">${cartao('Resolvidas', `${x.feitas}/${max}`, 'questões diferentes')}${cartao('Acerto', x.pct, r.n ? `<span class="${v.classe}">${v.texto}</span>` : 'nenhuma resposta ainda')}
       ${cartao('Tempo médio por questão', r.media ? mmss(r.media) : '—', 'referência 3:00' + (r.media > 180 ? ' · acima ▲' : ''))}${cartao('Erros', r.n - r.acerto, `errei ${r.erro + r.chute} · não sei ${r.naosei}${r.branco ? ` · em branco ${r.branco}` : ''}`)}</div>
-    ${erradas.length || ultimasDuvidas(resp).length ? `<div class="linha"><button class="btn" data-acao="ver-erros">Ver o que errei em ${esc(d.curto)} (${erradas.length})</button></div>` : ''}
+    ${erradas.length || ultimasDuvidas(todasDisc).length ? `<div class="linha"><button class="btn" data-acao="ver-erros">Ver o que errei em ${esc(d.curto)} (${erradas.length})</button></div>` : ''}
     ${assuntos.length ? `<div class="parte"><h2>Por assunto</h2><table class="empilha"><tr><th>Assunto</th><th class="n">Resolvidas</th><th>Acerto</th><th class="n">Tempo médio</th><th>Situação</th></tr>${linhas}</table></div>` : ''}
     ${resp.length ? `<div class="duas"><div class="parte"><h2>Evolução semana a semana</h2>${graficoLinha(porSemana(resp), d.cor)}</div>
       <div class="parte"><h2>Por que errei</h2>${motivos.length ? motivos.map(m => `<div class="linha ponto"><span>${m[0]}</span><span class="sp"></span><b>${m[1]}</b></div>`).join('') : '<p class="mut">Sem erros registrados.</p>'}</div></div>` : ''}
+    ${parteAjuda(todasDisc)}
     ${rever ? `<div class="parte"><h2>Questões que errei <span class="mut">· ${erradas.length} · toque para ver o comentário</span></h2>${rever}</div>` : ''}
     </main>`;
 }
@@ -36233,7 +36262,7 @@ function telaSimulado() {
   }
   return topo('simulado') + `<main><h1>Simulado</h1>
     <div class="abas">${aba('pmesp', 'Simulado PMESP', 'Soldado · Vunesp · só A–E · matérias por igual · referência de 5 h para objetiva e redação')}${aba('proprio', 'Montar meu simulado', 'Você escolhe quantas questões de cada disciplina')}</div>
-    <section>${corpo}</section></main>`;
+    <section>${corpo}</section>${Est.painelSimulados('')}</main>`;
 }
 
 /* ---------- exportação ---------- */
@@ -36253,10 +36282,10 @@ async function baixar(nome, texto, tipo) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 function gerarCSV(respostas) {
-  const cab = ['data_hora', 'sessao', 'modo', 'id_questao', 'disciplina', 'assunto', 'marcada', 'gabarito', 'acerto', 'chutei', 'nao_sei', 'em_branco', 'tempo_s', 'pausas', 'tempo_pausado_s', 'motivo_erro'];
+  const cab = ['data_hora', 'sessao', 'modo', 'id_questao', 'disciplina', 'assunto', 'marcada', 'gabarito', 'acerto', 'chutei', 'nao_sei', 'com_ajuda', 'em_branco', 'tempo_s', 'pausas', 'tempo_pausado_s', 'motivo_erro'];
   const sn = v => v ? 'sim' : 'não';
   const num = v => String(v).replace('.', ',');
-  const linhas = respostas.map(r => [new Date(r.data).toLocaleString('pt-BR'), r.sessao, r.modo, r.qid, r.disciplina, r.assunto, r.marcada || '', r.gabarito, sn(N.situacao(r) === 'acerto'), sn(r.chutei), sn(r.naosei), sn(r.branco), num(r.tempo), r.pausas, num(r.tempoPausado), r.motivo || '']);
+  const linhas = respostas.map(r => [new Date(r.data).toLocaleString('pt-BR'), r.sessao, r.modo, r.qid, r.disciplina, r.assunto, r.marcada || '', r.gabarito, sn(N.situacao(r) === 'acerto'), sn(r.chutei), sn(r.naosei), sn(r.ajuda), sn(r.branco), num(r.tempo), r.pausas, num(r.tempoPausado), r.motivo || '']);
   return '\uFEFF' + [cab, ...linhas].map(l => l.map(c => /[;"\n]/.test(c) ? `"${String(c).replace(/"/g, '""')}"` : c).join(';')).join('\r\n');
 }
 async function exportar() {
@@ -36274,6 +36303,18 @@ function ultimasDuvidas(respostas) {
   const ultima = new Map();
   for (const r of respostas.slice().sort((a, b) => a.data.localeCompare(b.data))) if (porId.has(r.qid)) ultima.set(r.qid, r);
   return [...ultima.values()].filter(r => N.situacao(r) === 'acerto' && r.chutei).reverse();
+}
+/* Última resposta feita olhando fórmula ou resolução. Sai da lista quando for refeita sem ajuda. */
+function comAjuda(respostas) {
+  const ultima = new Map();
+  for (const r of respostas.slice().sort((a, b) => a.data.localeCompare(b.data))) if (porId.has(r.qid) && !r.branco) ultima.set(r.qid, r);
+  return [...ultima.values()].filter(r => r.ajuda).reverse();
+}
+function parteAjuda(respostas) {
+  const l = comAjuda(respostas);
+  if (!l.length) return '';
+  return `<div class="parte"><h2>Fiz olhando a fórmula ou a resolução (${l.length})</h2><p class="mut">Refaça sem abrir a ajuda: a questão sai daqui.</p>
+    <div class="linha"><button class="btn pri" data-acao="refazer-ajuda">Refazer sem ajuda (${l.length})</button></div>${l.map(itemErro).join('')}</div>`;
 }
 const doFiltro = () => A.estado.h.respostas.filter(r => !rota.disc || r.disciplina === rota.disc);
 function pontosFracos(respostas) {
@@ -36324,7 +36365,7 @@ function telaErros() {
     <div class="parte"><h2>Onde estou fraco</h2>${tabelaFracos(pontosFracos(resp))}</div>
     <div class="parte"><h2 class="ruim">Questões que errei (${erros.length})</h2>${erros.length ? '<p class="mut">Toque no tema e depois na questão para ver o comentário.</p>' + porDisciplina(erros) : '<p class="mut">Nenhum erro.</p>'}</div>
     ${duvidas.length ? `<div class="parte"><h2>Acertei, mas chutei (${duvidas.length})</h2><p class="mut">Contam como acerto. Ficam aqui só para você firmar.</p>${porDisciplina(duvidas)}</div>` : ''}`}
-    ${errosDecoreba(rota.disc)}</main>`;
+    ${parteAjuda(resp)}${errosDecoreba(rota.disc)}</main>`;
 }
 
 function telaQuestoesErradas() {
@@ -36616,26 +36657,32 @@ const Est = (() => {
     };
   }
 
-  function simulados(disc, desde) {
+  /* Só os simulados entregues. Nota = acertos sobre o que foi respondido. */
+  function painelSimulados(disc, desde = '') {
     const h = A.estado.h;
-    const notas = h.sessoes.filter(s => s.modo === 'simulado' && !s.proprio && s.fim && N.dia(s.inicio) >= desde).sort((a, b) => a.inicio.localeCompare(b.inicio))
-      .map(s => ({ d: N.dia(s.inicio), ...N.resumo(h.respostas.filter(x => x.sessao === s.id && (!disc || x.disciplina === disc))) })).filter(z => z.n);
-    if (!notas.length) return { frase: 'Nenhum simulado PMESP entregue neste filtro.', corpo: '' };
-    const chaves = notas.map((_, i) => i);
-    const W = largura(), H = 230, esq = 36, base = H - 24, topoY = 16;
-    const x = i => notas.length === 1 ? (W + esq) / 2 : esq + 24 + i * (W - esq - 48) / (notas.length - 1);
-    const y = p => base - p / 100 * (base - topoY);
-    let s = `<svg viewBox="0 0 ${W} ${H}" width="100%">`;
-    for (const g of [0, 25, 75, 100]) s += `<line x1="${esq}" x2="${W}" y1="${y(g)}" y2="${y(g)}" style="stroke:var(--grade)"/><text x="0" y="${y(g) + 4}" class="eixo">${g}%</text>`;
-    s += `<line x1="${esq}" x2="${W}" y1="${y(50)}" y2="${y(50)}" style="stroke:var(--perigo);stroke-width:2" stroke-dasharray="8 5"/><text x="0" y="${y(50) + 4}" class="eixo" style="fill:var(--perigo);font-weight:700">50%</text>`;
-    s += `<polyline fill="none" style="stroke:var(--texto)" stroke-width="2.5" points="${chaves.map(i => x(i) + ',' + y(notas[i].pct)).join(' ')}"/>`;
-    const passo = Math.ceil(notas.length / (estreita() ? 4 : 10));
-    notas.forEach((z, i) => {
-      s += `<circle cx="${x(i)}" cy="${y(z.pct)}" r="5" style="fill:${z.pct >= 50 ? 'var(--bom)' : 'var(--perigo)'}"><title>${ddmm(z.d)}: ${z.acerto}/${z.n}</title></circle>`;
-      if (i % passo === 0 || i === notas.length - 1) s += `<text x="${x(i)}" y="${y(z.pct) - 10}" text-anchor="middle" class="valor">${z.pct}%</text><text x="${x(i)}" y="${H - 4}" text-anchor="middle" class="eixo">${ddmm(z.d)}</text>`;
-    });
-    const acima = notas.filter(z => z.pct >= 50).length, ult = notas[notas.length - 1];
-    return { frase: `Último simulado: ${ult.pct}%. ${acima} de ${notas.length} ${notas.length === 1 ? 'atingiu' : 'atingiram'} o mínimo de 50%.`, corpo: s + '</svg>' };
+    const l = h.sessoes.filter(s => s.modo === 'simulado' && s.fim && N.dia(s.inicio) >= desde).sort((a, b) => a.inicio.localeCompare(b.inicio))
+      .map((s, i) => ({ s, num: i + 1, r: h.respostas.filter(x => x.sessao === s.id && !x.branco && (!disc || x.disciplina === disc)) }))
+      .filter(x => x.r.length).map(x => ({ ...x, ...N.resumo(x.r), total: x.s.planejadas || x.r.length }));
+    if (!l.length) return '';
+    const media = v => v.reduce((a, b) => a + b, 0) / v.length;
+    const nota = Math.round(media(l.map(x => x.pct))), qtd = Math.round(media(l.map(x => x.n))), todas = l.flatMap(x => x.r), z = N.resumo(todas), ult = l[l.length - 1];
+    const dif = (v, m, un) => v === m ? 'na média' : `${v > m ? '▲' : '▼'} ${Math.abs(v - m)} ${un} ${v > m ? 'acima' : 'abaixo'} da média`;
+    const numeros = `<div class="grade4">${cartao('Simulados feitos', l.length, `${todas.length} questões respondidas`)}${cartao('Nota média', nota + '%', `melhor: ${Math.max(...l.map(x => x.pct))}%`)}
+      ${cartao('Último simulado', ult.pct + '%', dif(ult.pct, nota, 'pontos'))}${cartao('Questões por simulado', qtd, `último: ${ult.n} · ${dif(ult.n, qtd, 'questões')}`)}
+      ${cartao('Tempo por questão', z.media ? mmss(z.media) : '—', 'média de todos · referência 3:00')}</div>`;
+    const cada = l.slice().reverse().map(x => `<div class="sim-item">${linhaBarra(`Simulado ${x.num} · ${ddmm(N.dia(x.s.inicio))} · ${x.s.proprio ? 'meu' : 'PMESP'}`, `<b>${x.pct}%</b>`, x.pct, faixa(x.pct),
+      `<span class="mut">${x.acerto} acertos</span>`, 50)}
+      <div class="linha mut"><span>${x.n} de ${x.total} respondidas (${dif(x.n, qtd, 'q.')}) · ${x.media ? mmss(x.media) : '—'} por questão · ${mmss(x.s.tempoTotal || 0)} no total</span><span class="sp"></span>
+      <button class="btn mini" data-acao="ver-sim" data-id="${esc(x.s.id)}">Ver questões</button></div></div>`).join('');
+    const porDisc = [...N.agrupar(todas, r => r.disciplina)].map(([d, r]) => ({ d, ...N.resumo(r) }));
+    const acerto = porDisc.slice().sort((a, b) => b.pct - a.pct).map(x => linhaBarra(curto(x.d), `<b>${x.pct}%</b>`, x.pct, faixa(x.pct), `<span class="mut">${x.n}${x.n < POUCOS ? ' · poucos dados' : ''}</span>`, 50)).join('');
+    const maxT = Math.max(240, ...porDisc.map(x => x.media));
+    const tempo = porDisc.slice().sort((a, b) => b.media - a.media).map(x => linhaBarra(curto(x.d), x.media > 180 ? `<b class="lento">${mmss(x.media)} ▲</b>` : mmss(x.media), x.media / maxT * 100, N.disc(x.d).cor, '', 180 / maxT * 100)).join('');
+    const passou = l.filter(x => x.pct >= 50).length;
+    return `<div class="sim-painel">${numeros}
+      ${cartaoG('Nota por simulado', 'Como você foi em cada um?', cada, `${passou} de ${l.length} ${l.length === 1 ? 'atingiu' : 'atingiram'} o mínimo de 50% (o traço). A nota considera só o que foi respondido.`)}
+      ${cartaoG('Por disciplina', 'Como é o acerto nos simulados?', acerto)}
+      ${cartaoG('Tempo por disciplina', 'Quanto tempo cada questão leva no simulado?', tempo, 'O traço marca 3 minutos.')}</div>`;
   }
 
   /* Decoreba: o que já está firme, o que vence hoje e o que você vive errando. */
@@ -36655,39 +36702,68 @@ const Est = (() => {
     return cartaoG('Decoreba', 'O que já está na memória?', num + `<h3>Firmes por disciplina</h3>${barras}${lista}`, frase);
   }
 
+  /* ---------- horários ---------- */
+  const TURNOS = [['Manhã', 6, 12], ['Tarde', 12, 18], ['Noite', 18, 24], ['Madrugada', 0, 6]];
+  const hh = h => String(h).padStart(2, '0') + 'h';
+  function horarios(resp) {
+    const l = resp.filter(r => !r.branco).map(r => ({ r, h: new Date(r.data).getHours() }));
+    const turnos = `<div class="grade4">${TURNOS.map(([nome, de, ate]) => {
+      const t = l.filter(x => x.h >= de && x.h < ate).map(x => x.r), z = N.resumo(t);
+      return cartao(`${nome} · ${hh(de)}–${hh(ate % 24)}`, t.length ? z.pct + '%' : '—', t.length ? `${vezes(t.length, 'questão', 'questões')} · ${mmss(z.media)} cada${t.length < POUCOS ? ' · poucos dados' : ''}` : 'sem questões');
+    }).join('')}</div>`;
+    const horas = [...N.agrupar(l, x => x.h)].sort((a, b) => a[0] - b[0]).map(([h, x]) => ({ h: +h, ...N.resumo(x.map(i => i.r)), atencao: x.filter(i => N.situacao(i.r) !== 'acerto' && i.r.motivo === 'atencao').length }));
+    const faixaH = h => `${hh(h)}–${hh((h + 1) % 24)}`;
+    const cheias = horas.filter(x => x.n >= POUCOS).sort((a, b) => b.pct - a.pct || b.n - a.n);
+    const rende = horas.map(x => linhaBarra(faixaH(x.h), `<b>${x.pct}%</b>`, x.pct, faixa(x.pct), `<span class="mut">${x.n}${x.n < POUCOS ? ' · poucos dados' : ''}</span>`, 50)).join('');
+    const maisN = Math.max(...horas.map(x => x.n)), pico = horas.find(x => x.n === maisN);
+    const volume = horas.map(x => linhaBarra(faixaH(x.h), `<b>${x.n}</b> <span class="mut">· ${mmss(x.media)} cada</span>`, x.n / maisN * 100, 'var(--c-inf)')).join('');
+    const totalAt = horas.reduce((s, x) => s + x.atencao, 0), maiorAt = Math.max(...horas.map(x => x.atencao / x.n), 0);
+    const atencao = totalAt ? horas.map(x => linhaBarra(faixaH(x.h), `<b>${x.atencao}</b> <span class="mut">de ${x.n}</span>`, maiorAt ? x.atencao / x.n / maiorAt * 100 : 0, '#C9671C')).join('') : '';
+    const piorAt = horas.filter(x => x.atencao).sort((a, b) => b.atencao - a.atencao || b.atencao / b.n - a.atencao / a.n)[0];
+    return turnos +
+      cartaoG('Rendimento', 'Em que horário você acerta mais?', rende, cheias.length > 1 ? `Melhor: <b>${faixaH(cheias[0].h)}</b> (${cheias[0].pct}%). Pior: <b>${faixaH(cheias[cheias.length - 1].h)}</b> (${cheias[cheias.length - 1].pct}%).` : `A comparação aparece com ${POUCOS} ou mais questões em dois horários.`) +
+      cartaoG('Falta de atenção', 'Em que horário a atenção falha?', atencao, piorAt ? `${vezes(totalAt, 'erro marcado', 'erros marcados')} como atenção; o maior número é em <b>${faixaH(piorAt.h)}</b> (${piorAt.atencao}).` : 'Nenhum erro marcado como “Atenção” neste filtro. Toque em “Atenção” na correção quando for o caso.') +
+      cartaoG('Rotina', 'Quando você costuma estudar?', volume, pico ? `O horário com mais questões é <b>${faixaH(pico.h)}</b>.` : '');
+  }
+
+  const ABAS = [['resumo', 'Resumo'], ['ritmo', 'Ritmo'], ['horarios', 'Horários'], ['disciplinas', 'Disciplinas'], ['tempo', 'Tempo'], ['erros', 'Erros'], ['simulados', 'Simulados'], ['decoreba', 'Decoreba']];
   function tela() {
     const h = A.estado.h, dias = escolha.periodo, disc = escolha.estDisc;
     const desde = dias ? N.somaDias(Date.now(), 1 - dias) : '';
-    const daDisc = h.respostas.filter(r => !disc || r.disciplina === disc), resp = daDisc.filter(r => N.dia(r.data) >= desde);
+    const daDisc = diaADia().filter(r => !disc || r.disciplina === disc), resp = daDisc.filter(r => N.dia(r.data) >= desde);
     const bt = (acao, v, marcado, t) => `<button class="btn ${marcado === v ? 'sel' : ''}" data-acao="${acao}" data-v="${esc(v)}">${esc(t)}</button>`;
     const discs = nomesDisc().filter(n => h.respostas.some(r => r.disciplina === n) || N.vistas(A.estado.vistos).some(q => q.disc === n));
     const cabeca = `<div class="linha"><h1>Estatística</h1><span class="sp"></span><button class="btn" data-acao="exportar">Exportar resultados (JSON + CSV)</button><button class="btn" data-acao="importar">Importar histórico</button></div>
       <div class="filtros"><div class="linha">${bt('est-disc', '', disc, 'Geral')}${discs.map(n => bt('est-disc', n, disc, curto(n))).join('')}</div>
       <div class="linha">${[[0, 'Tudo'], [30, '30 dias'], [7, '7 dias']].map(([v, t]) => bt('periodo', v, dias, t)).join('')}</div></div>`;
-    const moldura = corpo => topo('estatistica') + `<main class="estat">${cabeca}${corpo}</main>`;
-    if (!resp.length) return moldura('<div class="parte">' + vazio('Sem respostas neste filtro. Faça algumas questões e os gráficos aparecem aqui.') + '</div>' + decoreba(disc));
+    const aba = ABAS.some(a => a[0] === escolha.estAba) ? escolha.estAba : 'resumo';
+    const abas = `<nav class="est-abas">${ABAS.map(([v, t]) => `<button class="btn ${aba === v ? 'sel' : ''}" data-acao="est-aba" data-v="${v}" aria-current="${aba === v}">${t}</button>`).join('')}</nav>`;
+    const moldura = corpo => topo('estatistica') + `<main class="estat">${cabeca}${abas}${corpo}</main>`;
+    if (aba === 'simulados') return moldura(painelSimulados(disc, desde) || '<div class="parte">' + vazio('Nenhum simulado entregue neste filtro.') + '</div>');
+    if (aba === 'decoreba') return moldura(decoreba(disc) || '<div class="parte">' + vazio('Nada da Decoreba neste filtro.') + '</div>');
+    if (!resp.length) return moldura('<div class="parte">' + vazio('Sem respostas neste filtro. Faça algumas questões e os gráficos aparecem aqui.') + '</div>');
 
     const r = N.resumo(resp), hoje = N.dia(Date.now());
     const liberadas = N.vistas(A.estado.vistos).filter(q => !disc || q.disc === disc), jaFez = new Set(daDisc.filter(x => !x.branco).map(x => x.qid));
     const unicas = liberadas.filter(q => jaFez.has(q.id)).length;
-    const datas = [...daDisc.map(x => x.data), ...(disc ? [] : (h.decoreba || []).map(x => x.data))];
+    const datas = [...h.respostas.filter(x => !disc || x.disciplina === disc).map(x => x.data), ...(disc ? [] : (h.decoreba || []).map(x => x.data))];
     const heroi = `<section class="painel heroi"><div><div class="olho">Aproveitamento${disc ? ' em ' + esc(curto(disc)) : ''}${dias ? ` · últimos ${dias} dias` : ''}</div>
         <div class="grandao">${r.pct}<span>%</span></div><p>${r.acerto} acertos em ${r.n} respostas ${seta(daDisc)}</p></div>${faisca(semanas(daDisc), r.pct >= 50 ? 'var(--bom)' : 'var(--perigo)')}</section>`;
     const numeros = `<div class="grade4">${cartao('Feitas hoje', conta(daDisc.filter(x => N.dia(x.data) === hoje)), `${conta(resp)} no período`)}${cartao('Questões diferentes', `${unicas}/${liberadas.length}`, 'feitas / disponíveis')}${cartao('Tempo médio', r.media ? mmss(r.media) : '—', 'referência 3:00')}${cartao('Dias seguidos', sequencia(datas), 'estudando')}</div>`;
 
     const g = grupos(resp, disc), erradas = resp.filter(x => N.situacao(x) !== 'acerto');
     const ro = erradas.length ? rosca(erradas) : { frase: 'Nenhum erro neste filtro.', corpo: '' };
-    const ch = chutes(g), si = simulados(disc, desde);
+    const ch = chutes(g);
 
-    return moldura(heroi + numeros +
-      porDia(resp, g, disc, dias) +
-      acertoNoTempo(resp, disc, dias) +
-      miniaturas(g, disc) +
-      bolhas(g, disc) +
-      `<div class="duas">${ranking(g, disc)}${tempoMedio(g, disc)}</div>` +
-      `<div class="duas">${cartaoG('Erros', 'Por que você erra?', ro.corpo, ro.frase)}${cartaoG('Segurança', 'Quanto do acerto é chute?', ch.corpo, ch.frase)}</div>` +
-      cartaoG('Prova completa', 'Você passaria nos simulados?', si.corpo, si.frase) + decoreba(disc) +
-      `<div class="linha"><button class="btn" data-acao="rota" data-v="erros">Ver as questões que errei</button></div>`);
+    const blocos = {
+      resumo: () => heroi + numeros,
+      ritmo: () => porDia(resp, g, disc, dias) + acertoNoTempo(resp, disc, dias),
+      horarios: () => horarios(resp),
+      disciplinas: () => ranking(g, disc) + miniaturas(g, disc) + bolhas(g, disc),
+      tempo: () => tempoMedio(g, disc),
+      erros: () => `<div class="duas">${cartaoG('Erros', 'Por que você erra?', ro.corpo, ro.frase)}${cartaoG('Segurança', 'Quanto do acerto é chute?', ch.corpo, ch.frase)}</div><div class="linha"><button class="btn" data-acao="rota" data-v="erros">Ver as questões que errei</button></div>`,
+    };
+    return moldura(blocos[aba]());
   }
 
   function treinar(disc, assunto) {
@@ -36696,7 +36772,7 @@ const Est = (() => {
     iniciarSessao('disciplina', N.montarTreino(lista, Math.min(10, lista.length), A.estado.h.respostas), { titulo: `${curto(disc)} · ${assunto}` });
   }
 
-  return { tela, treinar, sequencia, seta, faisca, semanas };
+  return { tela, treinar, sequencia, seta, faisca, semanas, painelSimulados };
 })();
 
 </script>
@@ -37401,15 +37477,7 @@ function porAfirmativa(q) {
 }
 /* Todo o comentário do banco vai para dentro das barras: nada solto fora delas. */
 function comentario(q, marcada) {
-  if (q.passos) {
-    let n = 0;
-    const passos = q.passos.map(([ex, contas]) => {
-      if (/Armadilha/.test(ex) && !contas.length) return `<div class="caixa-aviso">${ex}</div>`;
-      n++;
-      return `<div class="passo"><span class="letra num">${n}</span><div>${ex}${contas.map(c => `<div class="conta" data-tex="${esc(c)}"></div>`).join('')}</div></div>`;
-    }).join('');
-    return '<h3>Comentário</h3>' + tarjas(q, marcada, { [q.gab]: passos });
-  }
+  if (q.passos) return '<h3>Comentário</h3>' + tarjas(q, marcada, { [q.gab]: passosHtml(q.passos) });
   let dentro = porAfirmativa(q);
   if (!dentro) {
     const { intro, fim, por } = separar(q.com || '');
@@ -37417,6 +37485,37 @@ function comentario(q, marcada) {
     for (const a of q.alts) dentro[a.l] = juntar(a.l === q.gab ? [...intro, ...(por[a.l] || []), ...fim] : por[a.l] || []);
   }
   return '<h3>Comentário</h3>' + tarjas(q, marcada, dentro);
+}
+function marcaAjuda() {
+  const b = document.querySelector('[data-acao="comajuda"]');
+  if (!b) return;
+  const v = !!item().ajuda;
+  b.classList.toggle('sel', v); b.setAttribute('aria-pressed', v); b.textContent = v ? 'Com ajuda ✓' : 'Com ajuda';
+}
+/* Matemática: resolução e fórmulas fechadas; cada botão mostra e esconde a sua. */
+const abertos = new Set();
+function passosHtml(passos) {
+  let n = 0;
+  return passos.map(([ex, contas]) => {
+    const conta = contas.map(c => `<div class="conta" data-tex="${esc(c)}"></div>`).join('');
+    if (/Armadilha/.test(ex) && !contas.length) return `<div class="caixa-aviso">${ex}</div>`;
+    n++;
+    return `<div class="passo"><span class="letra num">${n}</span><div>${ex}${conta}</div></div>`;
+  }).join('');
+}
+function ajuda(q) {
+  if (q.disc !== 'Matemática') return '';
+  const passos = q.passos || (window.RESOLUCOES || {})[q.id];
+  const parte = (v, rotulo, html) => {
+    const aberto = abertos.has(q.id + v);
+    return [`<button class="btn ${aberto ? 'sel' : ''}" data-acao="ajuda" data-v="${v}" data-q="${esc(q.id)}" aria-expanded="${aberto}">${rotulo} <span class="seta">${aberto ? '▲' : '▼'}</span></button>`,
+      `<div class="ajuda-parte" data-parte="${v}" ${aberto ? '' : 'hidden'}>${html}</div>`];
+  };
+  const [b1, p1] = parte('res', 'Resolução', passos ? passosHtml(passos) : '<p class="mut">Esta questão ainda não tem resolução.</p>');
+  const n = Formulas.decoradas().length;
+  const [b2, p2] = parte('for', 'Fórmulas', (Formulas.painel(q) || '<p class="mut">Você marcou como decoradas todas as fórmulas deste assunto.</p>')
+    + (n ? `<button class="btn mini" data-acao="formula-lista">Já decoradas (${n})</button>` : ''));
+  return `<div class="ajuda"><div class="linha">${b1}${b2}</div>${p1}${p2}</div>`;
 }
 /* Conta mais larga que a tela encolhe até caber. */
 function ajustar(x) {
@@ -37449,7 +37548,7 @@ function alternativas(q, { marcada, correcao, clicavel }) {
 const persistir = () => { if (S) localStorage.setItem(LS_S, JSON.stringify(S)); else localStorage.removeItem(LS_S); };
 const atual = () => porId.get(S.qids[S.i]);
 function item(qid = S.qids[S.i]) {
-  return S.itens[qid] || (S.itens[qid] = { tempo: 0, pausas: 0, pausado: 0, marcada: null, chutei: false, resp: null, naosei: false, respondida: false });
+  return S.itens[qid] || (S.itens[qid] = { tempo: 0, pausas: 0, pausado: 0, marcada: null, chutei: false, resp: null, naosei: false, ajuda: false, respondida: false });
 }
 const emBranco = () => S.qids.filter(id => !item(id).respondida);
 /* No simulado dá para trocar a resposta até entregar. Só vale o que foi confirmado. */
@@ -37490,6 +37589,7 @@ function atualizarRelogios() {
 
 function iniciarSessao(modo, lista, extra = {}) {
   if (!lista.length) return;
+  abertos.clear();
   S = { id: uid(), modo, inicio: new Date().toISOString(), qids: lista.map(q => q.id), i: 0, itens: {}, tela: 'questao', pausado: false, pausas: 0, pausadoTotal: 0, tempo: 0, pendenteNaoSei: null, ...extra };
   ultimoTick = Date.now();
   persistir(); desenhar();
@@ -37506,8 +37606,8 @@ function registrar(qid, branco = false) {
   const q = porId.get(qid), it = item(qid);
   const marcada = branco || it.naosei ? null : it.marcada;
   const r = {
-    id: uid(), sessao: S.id, data: new Date().toISOString(), qid, disciplina: q.disc, assunto: q.a, modo: S.modo,
-    marcada, gabarito: q.gab, certa: marcada === q.gab, chutei: !branco && !it.naosei && it.chutei, naosei: !branco && it.naosei, branco,
+    id: uid(), sessao: S.id, data: it.em || new Date().toISOString(), qid, disciplina: q.disc, assunto: q.a, modo: S.modo,
+    marcada, gabarito: q.gab, certa: marcada === q.gab, chutei: !branco && !it.naosei && it.chutei, naosei: !branco && it.naosei, branco, ajuda: !branco && !!it.ajuda,
     tempo: Math.round(it.tempo / 100) / 10, pausas: it.pausas, tempoPausado: Math.round(it.pausado / 100) / 10, motivo: null,
   };
   r.acerto = N.situacao(r) === 'acerto';
@@ -37522,7 +37622,7 @@ function confirmar() {
   const it = item();
   if (!it.marcada) { toast('Marque uma alternativa ou use “Não sei”.'); return; }
   fecharDesfazer();
-  it.respondida = true; it.naosei = false; it.conf = retrato(it);
+  it.respondida = true; it.naosei = false; it.conf = retrato(it); it.em = new Date().toISOString();
   if (S.modo === 'simulado') avancarSimulado();
   else { registrar(S.qids[S.i]); A.salvar(); S.tela = 'correcao'; }
   persistir(); desenhar();
@@ -37533,7 +37633,7 @@ function naoSei() {
   if (!S || S.tela !== 'questao' || S.pausado || S.pendenteNaoSei) return;
   fecharDesfazer();
   const qid = S.qids[S.i], it = item(), antes = { ...retrato(it), respondida: it.respondida, conf: it.conf };
-  Object.assign(it, { naosei: true, respondida: true, marcada: null, chutei: false });
+  Object.assign(it, { naosei: true, respondida: true, marcada: null, chutei: false, em: new Date().toISOString() });
   it.conf = retrato(it);
   const desfazer = () => {
     tick();
@@ -37644,7 +37744,7 @@ function pedirFinalizar() {
   const feitas = S.qids.length - brancos.length;
   const trocas = S.qids.filter(id => mudou(item(id))).length;
   const texto = sim
-    ? `<p>Finalizar é <b>entregar a prova</b>.</p><p class="grande">${brancos.length} em branco</p><p>${brancos.length ? 'Elas contam como erro, como na prova real.' : 'Todas foram respondidas.'}${naoConf ? ` Em ${naoConf} delas há alternativa marcada sem “Confirmar”: também contam como branco.` : ''}</p>${trocas ? `<p>Em ${trocas} questão(ões) você mudou a marcação sem “Confirmar”: vale a resposta anterior.</p>` : ''}`
+    ? `<p>Finalizar é <b>entregar a prova</b>.</p><p class="grande">${feitas} de ${S.qids.length} respondidas</p><p>Só as respondidas contam. ${brancos.length ? 'As outras não entram no acerto nem na estatística.' : ''}${naoConf ? ` Em ${naoConf} há alternativa marcada sem “Confirmar”: também não contam.` : ''}</p>${trocas ? `<p>Em ${trocas} questão(ões) você mudou a marcação sem “Confirmar”: vale a resposta anterior.</p>` : ''}`
     : `<p>Você respondeu <b>${feitas}</b> questão(ões).</p><p>As não respondidas não contam como erro e voltam para o banco.</p>`;
   modal(sim ? 'Entregar a prova?' : 'Finalizar a sessão?', texto, [
     { rotulo: 'Voltar', acao: () => {} },
@@ -37656,7 +37756,7 @@ function encerrar(destino) {
   tick();
   if (!S) return;
   descartarRascunho();
-  if (S.modo === 'simulado') for (const qid of S.qids) registrar(qid, !item(qid).respondida);
+  if (S.modo === 'simulado') for (const qid of S.qids) { if (item(qid).respondida) registrar(qid); }
   const id = S.id, existe = A.estado.h.sessoes.some(x => x.id === id);
   if (existe) { registroSessao().fim = new Date().toISOString(); A.salvar(); }
   S = null; persistir();
@@ -37719,20 +37819,21 @@ const rotuloProxima = () => S.i + 1 < S.qids.length ? 'Próxima →' : pendenteD
 function telaQuestao() {
   const q = atual(), it = item(), sim = S.modo === 'simulado', trava = !!S.pendenteNaoSei;
   const cor = sim && !S.proprio ? N.BLOCOS.find(b => b.id === N.disc(q.disc).bloco).cor : N.disc(q.disc).cor;
-  return barraSessao(q) + `<main class="estreito ${Formulas.comPainel(q) ? 'com-formula' : ''}" style="--d:${cor}"><div class="folha">
-    ${Formulas.barra(q)}
+  return barraSessao(q) + `<main class="estreito" style="--d:${cor}"><div class="folha">
     ${sim ? `<div class="mut">Questão ${S.i + 1}</div>${marcaId(q)}` : identificacao(q)}
     ${enunciado(q)}
+    ${ajuda(q)}
     ${alternativas(q, { marcada: it.marcada, clicavel: !trava })}
     ${sim && it.respondida ? `<div class="caixa-aviso">${mudou(it) ? 'Mudança ainda não confirmada: vale a resposta anterior até você tocar em <b>Confirmar</b>.' : `Respondida: <b>${it.conf && it.conf.naosei ? 'não sei' : it.marcada}</b>. Você pode trocar até entregar a prova.`}</div>` : ''}
     <div class="linha acoes">
       <button class="btn ${it.chutei ? 'sel' : ''}" data-acao="chutei" ${trava ? 'disabled' : ''}>Chutei${it.chutei ? ' ✓' : ''}</button>
       <button class="btn" data-acao="naosei" ${trava ? 'disabled' : ''}>Não sei</button>
+      ${q.disc === 'Matemática' ? `<button class="btn ${it.ajuda ? 'sel' : ''}" data-acao="comajuda" aria-pressed="${!!it.ajuda}" ${trava ? 'disabled' : ''}>Com ajuda${it.ajuda ? ' ✓' : ''}</button>` : ''}
       <span class="sp"></span>
       ${S.i > 0 ? '<button class="btn" data-acao="anterior">← Anterior</button>' : ''}
       ${sim ? `<button class="btn" data-acao="depois">${it.respondida ? 'Próxima sem mudar →' : 'Deixar para depois →'}</button>` : pendenteDepois() >= 0 ? '<button class="btn" data-acao="pular">Pular →</button>' : ''}
       <button class="btn pri" data-acao="confirmar" ${trava ? 'disabled' : ''}>Confirmar <kbd>Enter</kbd></button>
-    </div></div>${Formulas.painel(q)}${trilhaSessao()}</main>` + ladoSessao(q);
+    </div></div>${trilhaSessao()}</main>` + ladoSessao(q);
 }
 
 function telaEntrega() {
@@ -37767,23 +37868,60 @@ function telaCorrecao() {
   return barraSessao(q) + `<main style="--d:${N.disc(q.disc).cor}">
     <div class="linha faixa ${sit === 'acerto' ? 'ok' : 'no'}"><h2>${titulo}</h2><span>${r.marcada ? `Você marcou <b>${r.marcada}</b> · ` : ''}gabarito <b>${q.gab}</b></span><span class="sp"></span>
       <span class="mut">Tempo: <b>${mmss(r.tempo)}</b> · referência 3 min</span><button class="btn pri" data-acao="proxima">${rotuloProxima()} <kbd>Enter</kbd></button></div>
-    <div class="duas"><div class="folha">${identificacao(q)}${enunciado(q)}${alternativas(q, { marcada: r.marcada, correcao: true })}</div>
+    <div class="duas"><div class="folha">${identificacao(q)}${enunciado(q)}${ajuda(q)}${alternativas(q, { marcada: r.marcada, correcao: true })}</div>
     <div>${sit !== 'acerto' ? `<div class="destaque"><h3>Por que você errou? <span class="mut">(um clique)</span></h3>${botoesMotivo(r)}</div>` : ''}
       ${volta ? `<p class="mut">Volta na revisão em ${dataBR(volta.vence + 'T12:00')}.</p>` : ''}
-      <div class="folha">${comentario(q, r.marcada)}</div>${Formulas.barra(q)}${Formulas.painel(q)}</div></div>
+      <div class="folha">${comentario(q, r.marcada)}</div></div></div>
     <div class="linha direita rodape">${S.i > 0 ? '<button class="btn" data-acao="anterior">← Anterior</button>' : ''}<button class="btn pri" data-acao="proxima">${rotuloProxima()} <kbd>Enter</kbd></button></div>${trilhaSessao()}</main>` + ladoSessao(q);
 }
 
 /* ---------- início ---------- */
 const qtdBotoes = (acao, vals, marcado, zero) => vals.map(v => `<button class="opcao ${marcado === v ? 'sel' : ''}" data-acao="${acao}" data-v="${v}">${v || zero}</button>`).join('');
 /* Quanto já foi resolvido (questões diferentes, sem contar em branco) do que está liberado. */
+/* Simulado tem estatística própria: não conta nas questões do dia a dia. */
+const diaADia = () => A.estado.h.respostas.filter(r => r.modo !== 'simulado');
 function situacaoDisc(nome) {
   const liberadas = N.vistas(A.estado.vistos).filter(q => q.disc === nome);
-  const respostas = A.estado.h.respostas.filter(r => r.disciplina === nome);
+  const respostas = diaADia().filter(r => r.disciplina === nome);
   const feitas = new Set(respostas.filter(r => !r.branco).map(r => r.qid));
   return { liberadas, respostas, feitas: liberadas.filter(q => feitas.has(q.id)).length, seta: respostas.length ? Est.seta(respostas, true) : '', pct: respostas.length ? N.resumo(respostas).pct + '%' : '—' };
 }
 const nomesDisc = () => [...new Set([...Object.keys(N.DISCS), ...window.BANCO.questoes.map(q => q.disc)])];
+/* Início › Personalizar: quantidade por disciplina (ou por tema), com correção na hora.
+   Chaves de escolha.ini: "Disciplina" ou "Disciplina|Tema"; tema escolhido manda na disciplina. */
+function iniPlano() {
+  const liberadas = N.vistas(A.estado.vistos), ini = escolha.ini || (escolha.ini = {});
+  return nomesDisc().map(n => {
+    const qs = liberadas.filter(q => q.disc === n);
+    const temas = assuntosDe(qs).map(a => { const l = qs.filter(q => q.a === a); return { a, k: n + '|' + a, qs: l, v: Math.min(ini[n + '|' + a] || 0, l.length) }; });
+    const porTema = temas.reduce((s, t) => s + t.v, 0);
+    return { n, qs, temas, porTema, v: porTema || Math.min(ini[n] || 0, qs.length) };
+  }).filter(x => x.qs.length);
+}
+function iniPasso(k, v, max, nome, travado) {
+  const bt = (passo, t, rotulo) => `<button class="opcao" data-acao="ini-qtd" data-k="${esc(k)}" data-v="${passo}" data-max="${max}" aria-label="${rotulo}: ${esc(nome)}" ${travado ? 'disabled' : ''}>${t}</button>`;
+  return `<div class="passo-tema">${bt(-1, '−', 'Tirar uma')}<input class="campo" type="number" inputmode="numeric" min="0" max="${max}" data-ini="${esc(k)}" value="${v || ''}" placeholder="0" aria-label="Questões de ${esc(nome)}" ${travado ? 'disabled' : ''}>${bt(1, '+', 'Mais uma')}${bt(5, '+5', 'Mais cinco')}</div>`;
+}
+function iniPainel() {
+  const botao = `<div class="linha"><button class="btn ${escolha.iniAberto ? 'sel' : ''}" data-acao="ini-abrir" aria-expanded="${!!escolha.iniAberto}">Personalizar questões ${escolha.iniAberto ? '▲' : '▼'}</button><span class="mut">quantas de cada disciplina ou tema, com correção na hora</span></div>`;
+  if (!escolha.iniAberto) return botao;
+  const plano = iniPlano(), total = plano.reduce((s, x) => s + x.v, 0);
+  return botao + `<div class="ini-personalizar">${plano.map(x => {
+    const d = N.disc(x.n);
+    return `<div class="ini-disc" style="border-left-color:${d.cor}"><div class="linha"><span><b style="color:${d.cor}">${esc(d.curto)}</b><br><span class="mut">${x.qs.length} no banco${x.porTema ? ' · pelos temas' : ''}</span></span><span class="sp"></span>${iniPasso(x.n, x.v, x.qs.length, d.curto, !!x.porTema)}</div>
+      <details id="ini-${esc(x.n)}"><summary>Escolher temas</summary><table class="compacta temas-qtd">${x.temas.map(t => `<tr class="${t.v ? 'escolhido' : ''}"><td><b>${esc(t.a)}</b><div class="mut">${t.qs.length} no banco</div></td><td>${iniPasso(t.k, t.v, t.qs.length, t.a)}</td></tr>`).join('')}</table></details></div>`;
+  }).join('')}
+    <div class="linha"><span>Total: <b id="total-ini">${total}</b> questões</span><button class="btn mini" data-acao="ini-zerar">Zerar</button><span class="sp"></span><button class="btn pri" data-acao="ini-fazer">Fazer questões</button></div></div>`;
+}
+function iniFazer() {
+  const respostas = A.estado.h.respostas, lista = [];
+  for (const x of iniPlano()) {
+    if (x.porTema) for (const t of x.temas) { if (t.v) lista.push(...N.montarTreino(t.qs, t.v, respostas)); }
+    else if (x.v) lista.push(...N.montarTreino(x.qs, x.v, respostas));
+  }
+  if (!lista.length) return toast('Coloque a quantidade em pelo menos uma disciplina.');
+  iniciarSessao('disciplina', N.misturar(lista), { titulo: 'Personalizado' });
+}
 function telaInicio() {
   const vistos = A.estado.vistos;
   const liberadas = N.vistas(vistos);
@@ -37795,7 +37933,7 @@ function telaInicio() {
     return `<button class="disc azulejo" style="background:${fundo}" data-acao="disciplina" data-v="${esc(n)}" ${c ? '' : 'disabled'}><b>${esc(d.curto)}</b>
       <span class="numeros">${c ? `<span><strong>${x.feitas}/${c}</strong><small>resolvidas</small></span><span><strong>${x.pct}</strong><small>de acerto</small></span>` : '<span><strong>—</strong><small>sem questões</small></span>'}</span>${c ? x.seta : ''}</button>`;
   }).join('');
-  const todas = A.estado.h.respostas, jaFez = new Set(todas.filter(r => !r.branco).map(r => r.qid));
+  const todas = diaADia(), jaFez = new Set(todas.filter(r => !r.branco).map(r => r.qid));
   const unicas = liberadas.filter(q => jaFez.has(q.id)).length, geral = N.resumo(todas);
   const resumoGeral = `<section class="geral"><div class="painel"><div class="olho">Questões realizadas</div><div class="grandao">${unicas}<span> / ${liberadas.length}</span></div>
       <div class="barra-geral"><i style="width:${liberadas.length ? unicas / liberadas.length * 100 : 0}%"></i></div><p class="mut">feitas / disponíveis · ${todas.filter(r => !r.branco).length} respostas no total</p></div>
@@ -37808,7 +37946,8 @@ function telaInicio() {
     ${cartoesPeriodo(todas)}
     <section><h1>Disciplinas</h1>
       <div class="azulejos">${azulejos}</div>
-      <div class="linha"><span><b>Todas misturadas</b> <span class="mut">· ${liberadas.length} questões</span></span><span class="sp"></span>${qtdBotoes('qtd', [10, 20, 30, 0], escolha.treino, 'Sem limite')}<button class="btn pri" data-acao="comecar">Começar</button></div></section>
+      <div class="linha"><span><b>Todas misturadas</b> <span class="mut">· ${liberadas.length} questões</span></span><span class="sp"></span>${qtdBotoes('qtd', [10, 20, 30, 0], escolha.treino, 'Sem limite')}<button class="btn pri" data-acao="comecar">Começar</button></div>
+      ${iniPainel()}</section>
     </main>`;
 }
 
@@ -37827,7 +37966,7 @@ function cartoesPeriodo(respostas) {
 
 /* ---------- moldura, navegação, avisos ---------- */
 function listaDiscs(destaque) {
-  const h = A.estado.h.respostas;
+  const h = diaADia();
   return '<div class="lado-discs"><div class="lado-titulo">Disciplinas · acerto</div>' + Object.keys(N.DISCS).map(n => {
     const l = h.filter(r => r.disciplina === n), d = N.disc(n);
     return `<button class="lado-disc ${n === destaque ? 'on' : ''}" data-acao="disciplina" data-v="${esc(n)}"><i style="background:${d.cor}"></i><span>${d.curto}</span><span class="sp"></span><span class="mut">${l.length ? N.resumo(l).pct + '%' : '—'}</span></button>`;
@@ -37932,7 +38071,7 @@ const ACOES = {
   rota: d => {
     if (!S) { limparEscolhas(); return ir(d.v); }
     fecharDesfazer(); tick();
-    const texto = S.modo === 'simulado' ? 'Sair <b>entrega a prova</b>: o que está em branco conta como erro.' : 'A sessão atual é finalizada. O que você já respondeu fica salvo.';
+    const texto = S.modo === 'simulado' ? 'Sair <b>entrega a prova</b>: só as questões respondidas contam.' : 'A sessão atual é finalizada. O que você já respondeu fica salvo.';
     modal('Sair da sessão?', `<p>${texto}</p>`, [{ rotulo: 'Continuar a sessão', acao: () => {} }, { rotulo: 'Finalizar e sair', classe: 'pri', acao: () => encerrar({ nome: d.v }) }]);
   },
   'est-disc': d => { Object.assign(escolha, { estDisc: d.v, bolha: null, serie: null, dia: null }); desenhar(); },
@@ -37982,6 +38121,14 @@ const ACOES = {
     escolha.temas[d.k] = d.v === 'todas' ? max : Math.max(0, Math.min(max, atual + +d.v));
     desenhar();
   },
+  'ini-abrir': () => { escolha.iniAberto = !escolha.iniAberto; desenhar(); },
+  'ini-qtd': d => {
+    const max = +d.max, atual = Math.min((escolha.ini || {})[d.k] || 0, max);
+    escolha.ini = { ...escolha.ini, [d.k]: Math.max(0, Math.min(max, atual + +d.v)) };
+    desenhar();
+  },
+  'ini-zerar': () => { escolha.ini = {}; desenhar(); },
+  'ini-fazer': iniFazer,
   'tema-zerar': () => { escolha.temas = {}; desenhar(); },
   'fazer-temas': () => {
     const x = situacaoDisc(rota.disc), respostas = A.estado.h.respostas, lista = [];
@@ -37993,7 +38140,18 @@ const ACOES = {
     iniciarSessao('disciplina', escolha.ordem === 'misturar' ? N.misturar(lista) : lista, { titulo: `${N.disc(rota.disc).curto} · temas escolhidos` });
   },
   'aba-sim': d => { escolha.abaSim = d.v; desenhar(); },
-  'formula-liga': () => { Formulas.alternar(); desenhar(); },
+  ajuda: (d, el) => {
+    const chave = d.q + d.v, aberto = !abertos.has(chave);
+    abertos[aberto ? 'add' : 'delete'](chave);
+    const botao = el || document.querySelector(`[data-acao="ajuda"][data-v="${d.v}"]`);
+    const parte = botao.closest('.ajuda').querySelector(`[data-parte="${d.v}"]`);
+    parte.hidden = !aberto;
+    botao.classList.toggle('sel', aberto); botao.setAttribute('aria-expanded', aberto);
+    botao.querySelector('.seta').textContent = aberto ? '▲' : '▼';
+    if (aberto) parte.querySelectorAll('.conta').forEach(ajustar);
+    /* abriu antes de responder = fez com ajuda (dá para desmarcar no botão) */
+    if (aberto && S && S.tela === 'questao' && !item().respondida) { item().ajuda = true; persistir(); marcaAjuda(); }
+  },
   'formula-decorei': d => { Formulas.decorei(d.v); desenhar(); toast('Não mostro mais essa fórmula. Para trazer de volta: “Já decoradas”.'); },
   'formula-lista': () => modal('Fórmulas já decoradas', Formulas.lista(), [{ rotulo: 'Fechar', classe: 'pri', acao: () => {} }]),
   'formula-reativar': d => {
@@ -38003,6 +38161,8 @@ const ACOES = {
   },
   'modo-proprio': d => { escolha.modoProprio = d.v; desenhar(); },
   ordem: d => { escolha.ordem = d.v; desenhar(); },
+  'ver-sim': d => ir('resultado', { id: d.id }),
+  'est-aba': d => { escolha.estAba = d.v; escolha.serie = null; desenhar(); },
   'simular-proprio': () => {
     const respostas = A.estado.h.respostas, lista = [];
     const porAssunto = escolha.modoProprio === 'assunto';
@@ -38032,6 +38192,8 @@ const ACOES = {
   },
   marcar: d => marcar(d.l),
   reportar: d => reportar(d.q),
+  comajuda: () => { if (S && !S.pendenteNaoSei) { item().ajuda = !item().ajuda; persistir(); marcaAjuda(); } },
+  'refazer-ajuda': () => iniciarSessao('revisao', N.misturar(comAjuda(A.estado.h.respostas).map(r => porId.get(r.qid))), { titulo: 'Refazendo sem ajuda' }),
   chutei: () => { if (S && !S.pendenteNaoSei) { tick(); item().chutei = !item().chutei; persistir(); desenhar(); } },
   naosei: naoSei, confirmar, proxima, pausar, continuar, depois: deixarDepois, finalizar: pedirFinalizar,
   'ir-questao': d => irPara(+d.i),
@@ -38085,6 +38247,17 @@ document.addEventListener('input', e => {
     const soma = [...caixa.querySelectorAll('input[data-assunto]')].reduce((s, i) => s + (+i.value || 0), 0);
     if (temas) $('#total-tema').textContent = soma;
     else { $('#total-assunto').textContent = totalAssunto(); caixa.querySelector('.escolhidas').textContent = soma; }
+  } else if (c.dataset.ini) {
+    const max = +c.max, v = Math.max(0, Math.floor(+c.value || 0));
+    if (v > max) c.value = max;
+    escolha.ini = { ...escolha.ini, [c.dataset.ini]: Math.min(v, max) };
+    const plano = iniPlano();
+    $('#total-ini').textContent = plano.reduce((s, x) => s + x.v, 0);
+    /* os temas somados aparecem no campo da disciplina */
+    for (const x of plano) {
+      const campo = document.querySelector(`input[data-ini="${CSS.escape(x.n)}"]`);
+      if (campo && campo !== c) { campo.value = x.v || ''; campo.disabled = !!x.porTema; }
+    }
   } else if (c.dataset.proprio) {
     escolha.proprio[c.dataset.proprio] = Math.min(+c.max, Math.max(0, Math.floor(+c.value || 0)));
     $('#total-proprio').textContent = totalProprio();
