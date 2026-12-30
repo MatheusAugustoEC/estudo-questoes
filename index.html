@@ -573,6 +573,9 @@ details>summary>.estoque{display:inline-grid;width:calc(100% - 24px);vertical-al
 .verbete p{margin:2px 0 0}
 .ficha em{display:block}
 
+.caso-com .motivo + .motivo { margin-top: 12px; }
+.caso-com { overflow-x: auto; }
+
 </style>
 <script>
 /* Claro / Escuro / Automático. Carrega antes da página para não piscar branco. */
@@ -37319,7 +37322,7 @@ const fechar = html => { const d = document.createElement('div'); d.innerHTML = 
 /* Começo de comentário de alternativa: "A)", "(A)", "Alternativa A", "Letra A:", "B, C e D)". */
 const INICIO = /^\s*(?:[-•✓✗✔✘❌✅]\s*)?(?:(?:Alternativa|Letra)\s+\(?([A-E])(?![\wÀ-ú])\)?|\(([A-E])\)|([A-E](?:(?:\s*,\s*|\s+e\s+)[A-E](?![\wÀ-ú]))*)\s*(?:\)|:|[-–](?=\s)|\.(?=\s*(?:IN)?CORRET|\s*ERRAD|\s*CERT)))\s*[-–:.]?\s*/i;
 function separar(com) {
-  const linhas = com.split(/<br\s*\/?>|\n/).flatMap(l => l.split(/(?<=[.;!?”"]\s)(?=(?:<b>)?[B-E](?:(?:, | e )[B-E])*\)(?:<\/b>)?\s)/));
+  const linhas = com.split(/<br\s*\/?>|\n/).flatMap(l => l.split(/(?<=[.;!?”"]\s)(?=(?:<b>)?[A-E](?:(?:, | e )[A-E])*\)(?:<\/b>)?\s)/));
   const intro = [], fim = [], por = {};
   let atual = null, primeiro = '';
   /* fecho ("Sendo assim", "Vale lembrar"…) só existe depois da última letra;
@@ -37350,26 +37353,70 @@ function separar(com) {
   /* uma letra citada sozinha no meio do texto não é comentário por alternativa */
   return Object.keys(por).length > 1 ? { intro, fim, por } : { intro: linhas.filter(l => l.trim()), fim: [], por: {} };
 }
-function tarjas(q, marcada, por) {
+function tarjas(q, marcada, dentro) {
   return q.alts.map(a => {
-    const certa = a.l === q.gab, texto = (por[a.l] || []).filter(x => x.replace(/<[^>]+>/g, '').trim());
+    const certa = a.l === q.gab, html = dentro[a.l] || '';
     return `<div class="caso ${certa ? 'ok' : 'no'}"><div class="cab"><b>${a.l})</b><span>${certa ? 'CERTA' : 'ERRADA'}${marcada === a.l ? ' · SUA RESPOSTA' : ''}</span></div>
-      <div class="caso-alt">${destaque(a.t)}</div>${texto.length ? `<div class="caso-com">${texto.map(x => `<div>${fechar(x)}</div>`).join('')}</div>` : ''}</div>`;
+      <div class="caso-alt">${destaque(a.t)}</div>${html ? `<div class="caso-com">${html}</div>` : ''}</div>`;
   }).join('');
 }
+const semTags = l => l.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
+/* "Gabarito: B." sozinho na linha repete o que a barra verde já mostra */
+const juntar = linhas => {
+  const l = linhas.filter(x => semTags(x) && !/^\W*gabarito\b.{0,30}$/i.test(semTags(x)));
+  return l.length ? fechar(l.join('<br/>')) : '';
+};
+/* Alternativas do tipo "I e II, apenas": o comentário julga afirmativa por afirmativa.
+   Cada barra recebe o trecho das afirmativas em que ela difere do gabarito. */
+const ROMANO = /\b(?:IV|V|I{1,3})\b/g;
+const MARCA_ROMANO = /^\W*(?:(?:[Aa]ssertiva|[Aa]firmativa|[Aa]firmação|[Ii]tem|[Pp]roposição)\s+)?\(?(IV|V|I{1,3})(?![\wÀ-ú])\)?\s*(?:[.:)–—-]|(?=(?:está\s+)?(?:[Cc]orret|[Ii]ncorret|[Ee]rrad|[Cc]ert|[Vv]erdad|[Ff]als|CORRET|INCORRET|ERRAD|CERT|VERDAD|FALS)))/;
+function porAfirmativa(q) {
+  const textos = q.alts.map(a => semTags(a.t).replace(/[*_]/g, ''));
+  if (textos.filter(t => t.length < 70 && t.match(ROMANO)).length < 3) return null;
+  const linhas = (q.com || '').split(/<br\s*\/?>|\n|(?<=;)\s*(?=\((?:IV|V|I{1,3})\))/);
+  const intro = [], fim = [], blocos = {};
+  let atual = null;
+  const ultima = linhas.reduce((u, l, i) => MARCA_ROMANO.test(semTags(l)) ? i : u, -1);
+  linhas.forEach((linha, i) => {
+    const plano = semTags(linha), m = plano.match(MARCA_ROMANO);
+    if (!plano) return;
+    if (m) { atual = m[1]; (blocos[atual] = blocos[atual] || []).push(linha); }
+    else if (!atual) intro.push(linha);
+    else if (i > ultima && (fim.length || /^(Gabarito|GABARITO|Portanto|Logo|Assim|Est[ãa]o?\b|Conclu|Dessa forma|Sendo assim|Desse modo|Diante|Corretas|São corret)/.test(plano))) fim.push(linha);
+    else blocos[atual].push(linha);
+  });
+  const todas = [...new Set(textos.flatMap(t => t.match(ROMANO) || []))];
+  if (!todas.length || todas.some(r => !blocos[r])) return null;
+  const conjunto = t => /\btod[ao]s\b/i.test(t) ? todas : t.match(ROMANO) || [];
+  const certo = conjunto(textos[q.alts.findIndex(a => a.l === q.gab)] || '');
+  const dentro = {};
+  q.alts.forEach((a, i) => {
+    if (a.l === q.gab) { dentro[a.l] = juntar([...intro, ...todas.sort((x, y) => Object.keys(blocos).indexOf(x) - Object.keys(blocos).indexOf(y)).flatMap(r => blocos[r]), ...fim]); return; }
+    const meu = conjunto(textos[i]);
+    const motivo = (r, frase) => `<div class="motivo"><b>${frase.replace('#', r)}</b><br/>${juntar(blocos[r])}</div>`;
+    dentro[a.l] = [...meu.filter(r => !certo.includes(r)).map(r => motivo(r, 'Inclui a #, que não entra no gabarito:')),
+      ...certo.filter(r => !meu.includes(r)).map(r => motivo(r, 'Deixa de fora a #, que entra no gabarito:'))].join('');
+  });
+  return dentro;
+}
+/* Todo o comentário do banco vai para dentro das barras: nada solto fora delas. */
 function comentario(q, marcada) {
   if (q.passos) {
     let n = 0;
-    return '<h3>Resolução passo a passo</h3>' + q.passos.map(([ex, contas]) => {
+    const passos = q.passos.map(([ex, contas]) => {
       if (/Armadilha/.test(ex) && !contas.length) return `<div class="caixa-aviso">${ex}</div>`;
       n++;
       return `<div class="passo"><span class="letra num">${n}</span><div>${ex}${contas.map(c => `<div class="conta" data-tex="${esc(c)}"></div>`).join('')}</div></div>`;
-    }).join('') + '<h3>Alternativas</h3>' + tarjas(q, marcada, {});
+    }).join('');
+    return '<h3>Comentário</h3>' + tarjas(q, marcada, { [q.gab]: passos });
   }
-  const { intro, fim, por } = separar(q.com || '');
-  const bloco = l => l.length ? `<div class="com">${fechar(l.join('<br/>'))}</div>` : '';
-  /* sem comentário por alternativa, a explicação vem inteira antes das tarjas */
-  return '<h3>Comentário</h3>' + bloco(intro) + tarjas(q, marcada, por) + bloco(fim);
+  let dentro = porAfirmativa(q);
+  if (!dentro) {
+    const { intro, fim, por } = separar(q.com || '');
+    dentro = {};
+    for (const a of q.alts) dentro[a.l] = juntar(a.l === q.gab ? [...intro, ...(por[a.l] || []), ...fim] : por[a.l] || []);
+  }
+  return '<h3>Comentário</h3>' + tarjas(q, marcada, dentro);
 }
 /* Conta mais larga que a tela encolhe até caber. */
 function ajustar(x) {
