@@ -36789,18 +36789,34 @@ const Jogos = (() => {
   const visto = x => (A.estado.vistos[x.disc] || []).includes(x.assunto);
   const todos = () => (window.DECOREBA || []).filter(visto)
     .flatMap(g => g.pares.map(([t, s]) => ({ id: hash(g.disc + '|' + g.assunto + '|' + t).toString(36), disc: g.disc, assunto: g.assunto, t, s })));
+  /* A disciplina escolhida no alto da Decoreba vale para todos os jogos. */
+  const daDisc = p => !escolha.decDisc || p.disc === escolha.decDisc;
   const FIG = () => window.DECOREBA_JOGOS || { mapa: [], linhaTempo: [], imagens: [] };
   const camadas = () => window.MAPA ? FIG().mapa.filter(visto) : [];
   const areasDe = c => c.areas.map(([a, nome]) => ({ id: `m:${c.id}:${a}`, area: a, disc: c.disc, assunto: c.assunto, t: nome, s: `${c.nome}: ${nome}` }));
   const eventos = () => FIG().linhaTempo.filter(visto).map(x => ({ id: 'l:' + hash(x.evento).toString(36), disc: x.disc, assunto: x.assunto, t: x.evento, s: String(x.ano), frase: x.frase }));
   const figuras = () => FIG().imagens.filter(visto).map(x => ({ id: 'i:' + x.id, disc: x.disc, assunto: x.assunto, t: x.svg, s: x.resposta }));
 
-  /* Cada rodada é de uma disciplina só: sorteia entre as que enchem a rodada; se nenhuma enche, a maior. */
-  function umaDisc(lista, r, min = 3) {
+  /* Equilíbrio: quanto de cada assunto você já viu (0 a 1). Quem está mais atrasado é o próximo. */
+  const chaveAssunto = p => p.disc + '|' + p.assunto;
+  function andamento(universo, sit) {
+    const m = new Map();
+    for (const p of universo) { const x = m.get(chaveAssunto(p)) || { total: 0, vistos: 0 }; x.total++; if (sit.has(p.id)) x.vistos++; m.set(chaveAssunto(p), x); }
+    return m;
+  }
+  const parte = (itens, sit) => itens.length ? itens.filter(p => sit.has(p.id)).length / itens.length : 1;
+  /* Cada rodada é de uma disciplina só: a do assunto mais atrasado, entre as que enchem a rodada; se nenhuma enche, a maior.
+     Na revisão, sorteia. */
+  function umaDisc(lista, r, min, universo, sit, revisao) {
     const g = [...N.agrupar(lista, p => p.disc).values()];
     if (!g.length) return lista;
     const cheios = g.filter(l => l.length >= min);
-    return cheios.length ? cheios[Math.floor(r() * cheios.length)] : g.sort((a, b) => b.length - a.length)[0];
+    if (!cheios.length) return g.sort((a, b) => b.length - a.length)[0];
+    if (revisao) return cheios[Math.floor(r() * cheios.length)];
+    const and = andamento(universo, sit);
+    const atraso = l => Math.min(...l.map(p => { const x = and.get(chaveAssunto(p)); return x ? x.vistos / x.total : 0; }));
+    const media = l => parte(universo.filter(p => p.disc === l[0].disc), sit);
+    return embaralhar(cheios, r).sort((a, b) => atraso(a) - atraso(b) || media(a) - media(b))[0];
   }
   const descricao = p => p.id.startsWith('l:') ? p.frase : (window.DESCRICOES || {})[/^[mi]:/.test(p.id) ? p.id : p.disc + '|' + p.t] || '';
   /* "O que é cada um", para os itens já resolvidos. */
@@ -36836,23 +36852,29 @@ const Jogos = (() => {
     return p => { const a = ass.get(p.disc + '|' + p.assunto), d = disc.get(p.disc); return a && a.n >= 3 ? a.e / a.n : d && d.n >= 5 ? d.e / d.n * 0.8 : 0; };
   }
 
-  /* n itens: primeiro os errados (no máximo metade, quando há outros), depois as revisões vencidas e os nunca vistos,
-     uma disciplina de cada vez, começando pelo assunto em que você mais erra nas questões. Itens em dia só completam a rodada.
-     Sem termo ou significado repetido, para não haver duas respostas certas. */
-  function escolher(n, lista, sit, r, usados = []) {
-    const dia = hoje(), peso = pesoQuestoes();
+  /* n itens: primeiro os errados (no máximo metade, quando há outros), depois as revisões vencidas e os nunca vistos.
+     A cada vaga entra o assunto mais atrasado (menor parte já vista); o erro nas questões só desempata.
+     Itens em dia só completam a rodada. Sem termo ou significado repetido, para não haver duas respostas certas. */
+  function escolher(n, lista, sit, r, universo, revisao) {
+    const dia = hoje(), peso = pesoQuestoes(), and = andamento(universo, sit);
     const prior = p => prioridade(sit.get(p.id), dia), faixa = p => Math.round(peso(p) * 4);
-    const fila = embaralhar(lista, r).sort((a, b) => prior(a) - prior(b) || faixa(b) - faixa(a)
+    const fila = embaralhar(lista, r).sort((a, b) => prior(a) - prior(b)
       || (sit.get(b.id)?.erros || 0) - (sit.get(a.id)?.erros || 0) || (sit.get(a.id)?.data || '').localeCompare(sit.get(b.id)?.data || ''));
-    const out = [];
-    const serve = p => !usados.concat(out).some(o => o.id === p.id || o.t === p.t || o.s === p.s);
-    const pegar = p => { if (out.length < n && serve(p)) out.push(p); };
-    for (const p of fila) if (prior(p) === 0 && out.length < Math.ceil(n / 2)) pegar(p);
-    const porDisc = embaralhar([...N.agrupar(fila.filter(p => prior(p) === 1 || prior(p) === 2), p => p.disc).values()], r)
-      .sort((a, b) => faixa(b[0]) - faixa(a[0]));
-    for (let i = 0; out.length < n && porDisc.some(l => i < l.length); i++) for (const l of porDisc) if (l[i]) pegar(l[i]);
-    for (const p of fila) pegar(p);
-    return out;
+    const out = [], usados = new Map();
+    const serve = p => !out.some(o => o.id === p.id || o.t === p.t || o.s === p.s);
+    const atraso = p => { const x = and.get(chaveAssunto(p)), j = usados.get(chaveAssunto(p)) || 0; return revisao || !x ? j : (x.vistos + j) / x.total; };
+    const encher = (candidatos, limite) => {
+      while (out.length < limite) {
+        let melhor = null;
+        for (const p of candidatos) if (serve(p) && (!melhor || atraso(p) < atraso(melhor) || atraso(p) === atraso(melhor) && faixa(p) > faixa(melhor))) melhor = p;
+        if (!melhor) return;
+        out.push(melhor); usados.set(chaveAssunto(melhor), (usados.get(chaveAssunto(melhor)) || 0) + 1);
+      }
+    };
+    encher(fila.filter(p => prior(p) === 0), Math.ceil(n / 2));
+    encher(fila.filter(p => prior(p) === 1 || prior(p) === 2), n);
+    encher(fila, n);
+    return embaralhar(out, r);
   }
 
   /* Conteúdo novo nunca repete o que já foi jogado. O já visto só aparece na Revisão. */
@@ -36899,6 +36921,8 @@ const Jogos = (() => {
   /* cada jogo abre no título, para o tabuleiro caber na tela: ela não rola durante o arraste */
   const noTabuleiro = () => $('main.decoreba h1')?.scrollIntoView();
   function comecar(etapas, desafio) {
+    /* o "voltar" do aparelho também volta para o começo da Decoreba */
+    if (!history.state?.dec) history.pushState({ dec: 1 }, '');
     J = { etapas, i: 0, desafio, inicio: Date.now(), erros: 0, itens: new Map(etapas.flatMap(e => e.itens.map(p => [p.id, { p, ok: true }]))), fim: null };
     desenhar(); noTabuleiro();
   }
@@ -36908,17 +36932,16 @@ const Jogos = (() => {
     const sit = situacoes(), rev = !!escolha.decRev;
     const acabou = () => toast(rev ? 'Ainda não há itens vistos aqui para revisar.' : 'Você já viu tudo daqui. Agora está na aba Revisão.');
     if (tipo === 'mapa' || tipo === 'toque') {
-      const cs = camadas(), um = cs.find(x => x.id === escolha.decCamada);
+      const cs = camadas().filter(daDisc), um = cs.find(x => x.id === escolha.decCamada);
       if (!cs.length) return toast('Ainda não há mapa para os assuntos liberados.');
       /* "Todos": um mapa de cada vez, em ordem sorteada */
-      const etapas = (um ? [um] : embaralhar(cs)).map(c => [c, doModo(areasDe(c), sit, rev)]).filter(([, l]) => l.length)
+      const etapas = (um ? [um] : embaralhar(cs).sort((a, b) => parte(areasDe(a), sit) - parte(areasDe(b), sit))).map(c => [c, doModo(areasDe(c), sit, rev)]).filter(([, l]) => l.length)
         .map(([c, l]) => etapa(tipo, l, Math.random, { camada: c }));
       return etapas.length ? comecar(etapas, null) : acabou();
     }
-    const disc = escolha.decDisc;
-    let lista = doModo(tipo === 'linha' || tipo === 'antes' ? eventos() : tipo === 'imagens' ? figuras() : todos().filter(p => !disc || p.disc === disc), sit, rev);
-    lista = umaDisc(lista, Math.random, Math.min(TAMANHO[tipo], 4));
-    let itens = escolher(TAMANHO[tipo], lista, sit, Math.random);
+    const universo = (tipo === 'linha' || tipo === 'antes' ? eventos() : tipo === 'imagens' ? figuras() : todos()).filter(daDisc);
+    const lista = umaDisc(doModo(universo, sit, rev), Math.random, Math.min(TAMANHO[tipo], 4), universo, sit, rev);
+    let itens = escolher(TAMANHO[tipo], lista, sit, Math.random, universo, rev);
     if (tipo === 'antes') itens = embaralhar(itens).slice(0, itens.length - itens.length % 2);
     if (!itens.length) return acabou();
     comecar([etapa(tipo, itens)], null);
@@ -36929,13 +36952,14 @@ const Jogos = (() => {
     const dia = hoje(), semente = dia + (extra ? ' ' + Date.now() : ''), r = gerador('desafio ' + semente), sit = situacoes(), etapas = [];
     const [tipo, n] = [['ligar', 6], ['memoria', 5], ['card', 10]][hash('termos ' + semente) % 3];
     const juntar = (t, itens, extra) => { if (itens.length) etapas.push(etapa(t, itens, r, extra)); };
-    juntar(tipo, escolher(n, umaDisc(ineditos(todos(), sit), r, n), sit, r));
-    const c = embaralhar(camadas(), r).find(x => ineditos(areasDe(x), sit).length);
+    const rodada = (t, qtd, universo) => { universo = universo.filter(daDisc); juntar(t, escolher(qtd, umaDisc(ineditos(universo, sit), r, Math.min(qtd, 3), universo, sit), sit, r, universo)); };
+    rodada(tipo, n, todos());
+    const c = embaralhar(camadas().filter(daDisc), r).sort((a, b) => parte(areasDe(a), sit) - parte(areasDe(b), sit)).find(x => ineditos(areasDe(x), sit).length);
     if (c) juntar('mapa', ineditos(areasDe(c), sit), { camada: c });
-    juntar('linha', escolher(4, umaDisc(ineditos(eventos(), sit), r, 4), sit, r));
-    juntar('imagens', escolher(4, umaDisc(ineditos(figuras(), sit), r), sit, r));
+    rodada('linha', 4, eventos());
+    rodada('imagens', 4, figuras());
     if (etapas.length) comecar(etapas, dia);
-    else toast('Você já viu todo o conteúdo. Use a aba Revisão.');
+    else toast(escolha.decDisc ? `Você já viu todo o conteúdo de ${N.disc(escolha.decDisc).curto}. Use a aba Revisão.` : 'Você já viu todo o conteúdo. Use a aba Revisão.');
   }
 
   function outraRodada() {
@@ -37207,7 +37231,7 @@ const Jogos = (() => {
   const TELAS = { ligar: telaLigar, imagens: telaLigar, memoria: telaMemoria, card: telaCard, mapa: telaMapa, toque: telaToque, linha: telaLinha, antes: telaAntes };
   /* Grupos que podem esgotar: assunto de termos, mapa, linha do tempo e figuras. */
   function estoque(sit = situacoes()) {
-    const grupo = (nome, sec, itens) => ({ nome, sec, total: itens.length, vistos: itens.length - ineditos(itens, sit).length, itens });
+    const grupo = (nome, sec, itens) => (itens = itens.filter(daDisc), { nome, sec, total: itens.length, vistos: itens.length - ineditos(itens, sit).length, itens });
     return [
       ...[...N.agrupar(todos(), p => p.disc + '|' + p.assunto).values()].map(l => grupo(l[0].assunto, l[0].disc, l)),
       ...camadas().map(c => grupo(c.nome, 'Mapas', areasDe(c))),
@@ -37226,25 +37250,28 @@ const Jogos = (() => {
   }
   function menu() {
     const sit = situacoes(), lista = todos(), rev = !!escolha.decRev, disc = escolha.decDisc;
-    const filtrada = lista.filter(p => !disc || p.disc === disc), doFiltro = doModo(filtrada, sit, rev);
+    const filtrada = lista.filter(daDisc), doFiltro = doModo(filtrada, sit, rev);
     const feitos = registros().filter(r => r.jogo === 'desafio'), feito = feitos.some(r => r.desafio === hoje());
     const seq = Est.sequencia(feitos.map(r => r.desafio + 'T12:00'));
     const chip = (acao, v, t, marcado) => `<button class="btn ${marcado === v ? 'sel' : ''}" data-acao="${acao}" data-v="${esc(v)}">${esc(t)}</button>`;
     const jogo = (t, sub, n) => `<button class="aba" data-acao="dec-jogar" data-v="${t}" ${n ? '' : 'disabled'}><b>${NOMES[t]}</b><span class="mut">${sub} · ${n ? `${n} ${rev ? 'para revisar' : n === 1 ? 'novo' : 'novos'}` : rev ? 'nada visto ainda' : 'esgotado'}</span></button>`;
     if (!lista.length) return '<h1>Decoreba</h1><p class="mut">Nenhum par para os assuntos liberados.</p>';
-    const cs = camadas(), camada = cs.find(c => c.id === escolha.decCamada);
+    const cs = camadas().filter(daDisc), camada = cs.find(c => c.id === escolha.decCamada);
+    const evs = eventos().filter(daDisc), figs = figuras().filter(daDisc);
     const nMapa = doModo((camada ? [camada] : cs).flatMap(areasDe), sit, rev).length;
-    const nEv = doModo(eventos(), sit, rev).length, nFig = doModo(figuras(), sit, rev).length;
-    const vistosTotal = lista.filter(p => sit.has(p.id)).length;
+    const nEv = doModo(evs, sit, rev).length, nFig = doModo(figs, sit, rev).length;
+    const vistosTotal = filtrada.filter(p => sit.has(p.id)).length;
     return `<h1>Decoreba</h1>
+      <section><h2>O que você quer estudar?</h2><div class="linha">${chip('dec-disc', '', 'Todas', disc)}${[...new Set(lista.map(p => p.disc))].map(d => chip('dec-disc', d, N.disc(d).curto, disc)).join('')}</div>
+        <p class="mut">${disc ? `Só ${esc(N.disc(disc).curto)}: vale para o desafio e todos os jogos abaixo.` : 'Cada rodada é de uma disciplina, começando pelo assunto mais atrasado.'}</p></section>
       <section class="revisoes linha desafio"><div><h2>Desafio de hoje ${feito ? '✓' : ''}</h2><div class="mut">Só conteúdo que você ainda não jogou · ${seq} ${seq === 1 ? 'dia seguido' : 'dias seguidos'}</div></div><span class="sp"></span>
         <button class="btn pri" data-acao="${feito ? 'dec-mais-desafio' : 'dec-desafio'}">${feito ? 'Jogar mais uma rodada' : 'Começar'}</button></section>
       <div class="linha">${chip('dec-modo', '', 'Conteúdo novo', rev ? '1' : '')}${chip('dec-modo', '1', `Revisão do que já vi (${vistosTotal} termos)`, rev ? '1' : '')}</div>
-      <section><h2>Termos e significados</h2><div class="linha">${chip('dec-disc', '', 'Sortear uma', disc)}${[...new Set(lista.map(p => p.disc))].map(d => chip('dec-disc', d, N.disc(d).curto, disc)).join('')}</div>
+      <section><h2>Termos e significados</h2>
         <div class="jogos">${jogo('ligar', '6 pares', doFiltro.length)}${jogo('memoria', 'cartas viradas', doFiltro.length)}${jogo('card', '12 fichas', doFiltro.length)}</div></section>
       ${cs.length ? `<section><h2>Mapa do Brasil</h2><div class="linha">${chip('dec-camada', '', 'Todos', camada ? camada.id : '')}${cs.map(c => chip('dec-camada', c.id, c.nome, camada ? camada.id : '')).join('')}</div>
         <div class="jogos">${jogo('mapa', 'nome até a área', nMapa)}${jogo('toque', 'o app pergunta, você toca', nMapa)}</div></section>` : ''}
-      <section><h2>História e figuras</h2><div class="jogos">${jogo('linha', 'pôr em ordem', nEv)}${jogo('antes', 'qual é o mais antigo', nEv < 2 ? 0 : nEv)}${jogo('imagens', 'figura e nome', nFig)}</div></section>
+      ${evs.length || figs.length ? `<section><h2>${evs.length ? 'História e figuras' : 'Figuras'}</h2><div class="jogos">${evs.length ? jogo('linha', 'pôr em ordem', nEv) + jogo('antes', 'qual é o mais antigo', nEv < 2 ? 0 : nEv) : ''}${figs.length ? jogo('imagens', 'figura e nome', nFig) : ''}</div></section>` : ''}
       ${blocoEstoque(estoque(sit))}`;
   }
   const rotulo = p => p.id.startsWith('m:') ? `<b>${esc(p.s)}</b>` : p.id.startsWith('i:') ? `<span class="mini-fig">${p.t}</span> ${esc(p.s)}` : `<b>${esc(p.t)}</b> → ${esc(p.s)}`;
@@ -37280,7 +37307,7 @@ const Jogos = (() => {
   }
 
   const acoes = {
-    'dec-disc': d => { escolha.decDisc = d.v; desenhar(); },
+    'dec-disc': d => { escolha.decDisc = d.v; escolha.decCamada = ''; desenhar(); },
     'dec-camada': d => { escolha.decCamada = d.v; desenhar(); },
     'dec-jogar': d => jogar(d.v),
     'dec-desafio': () => desafio(false),
@@ -37294,7 +37321,9 @@ const Jogos = (() => {
     'dec-ir': d => irItem(+d.k, d.id),
     'dec-sair': () => { sair(); desenhar(); window.scrollTo(0, 0); },
   };
-  return { tela, sair, acoes, painel, rotulo };
+  const emJogo = () => !!J;
+  window.addEventListener('popstate', () => { if (J && !S && rota.nome === 'decoreba') { acoes['dec-sair'](); } });
+  return { tela, sair, acoes, painel, rotulo, emJogo };
 })();
 
 </script>
@@ -38034,7 +38063,7 @@ function desenhar() {
   const y = window.scrollY;
   tela().innerHTML = html;
   estavam.forEach(([id, aberto]) => { const d = document.getElementById(id); if (d) d.open = aberto; });
-  if (!S && pilha.length && rota.nome !== 'inicio') tela().querySelector('main')?.insertAdjacentHTML('afterbegin', '<button class="btn voltar" data-acao="voltar">← Voltar</button>');
+  if (!S && (pilha.length || rota.nome === 'decoreba' && Jogos.emJogo()) && rota.nome !== 'inicio') tela().querySelector('main')?.insertAdjacentHTML('afterbegin', '<button class="btn voltar" data-acao="voltar">← Voltar</button>');
   formulas(tela());
   atualizarRelogios();
   window.scrollTo(0, chave === chaveTela ? y : 0);
@@ -38080,7 +38109,7 @@ const ACOES = {
   'est-bolha': d => { escolha.bolha = escolha.bolha === d.k ? null : d.k; desenhar(); },
   'est-serie': d => { escolha.serie = escolha.serie === d.k ? null : d.k; desenhar(); },
   treinar: d => Est.treinar(d.disc, d.assuntoTema),
-  voltar: () => { const r = pilha.pop(); if (r) { limparEscolhas(); rota = r; desenhar(); window.scrollTo(0, 0); } },
+  voltar: () => { if (rota.nome === 'decoreba' && Jogos.emJogo()) return Jogos.acoes['dec-sair'](); const r = pilha.pop(); if (r) { limparEscolhas(); rota = r; desenhar(); window.scrollTo(0, 0); } },
   anterior, pular,
   'ver-erros': () => { const disc = rota.disc; limparEscolhas(); ir('erros', { disc }); },
   'erros-disc': d => { rota = { nome: 'erros', disc: d.v || undefined }; desenhar(); },
